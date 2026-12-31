@@ -402,7 +402,7 @@ body:not(.touch) #hud{font-size:clamp(12px,1.07vw,18px);font-variant-numeric:tab
 }
 @media(orientation:landscape) and (max-width:635px){
  .touch #controls #tilt{font-size:0;padding:3px}
- .touch #controls #tilt:after{content:"Controls";font-size:8px}
+ .touch #controls #tilt:after{content:attr(aria-label);font-size:8px}
 }
 
 .endStats,.endActions,.endButtons{display:contents}
@@ -435,6 +435,10 @@ body:not(.touch) #hud{font-size:clamp(12px,1.07vw,18px);font-variant-numeric:tab
  .phoneResults #over #again,.phoneResults #over #back{min-height:34px}
 }
 
+#superchat{flex:none;margin-top:4px;padding:.48em .65em;border-radius:6px;color:#151327;background:linear-gradient(105deg,#ffbe43,#ffe996);font-weight:900;letter-spacing:.025em;box-shadow:0 2px 12px #ffc94138}
+#superchat.big{background:linear-gradient(110deg,#43f7d9,#a5f4ff)}
+#superchat span{float:right;font-weight:800}
+.touch #superchat{margin-top:2px;padding:.3em .5em}
 </style></head>
 <body>
 <canvas id="view" aria-label="Desi Turbo 3D city"></canvas>
@@ -466,7 +470,7 @@ body:not(.touch) #hud{font-size:clamp(12px,1.07vw,18px);font-variant-numeric:tab
  <div id="spotlight"><div id="spotTitle"></div><div id="spotStats"></div></div>
 </div>
 <div id="welcome" hidden><section role="dialog" aria-modal="true" aria-label="Mobile race setup"><b>DESI TURBO  /  MOBILE</b><p id="orientationHelp"></p><button id="immersive"></button><button id="noFull">Continue Without Fullscreen</button></section></div><div id="controls"><button id="tilt" hidden>Tilt off</button><button id="sfx">SFX ON</button><button id="music">MUSIC ON</button><button id="help" aria-label="Settings">⚙</button><button id="screen" aria-label="Toggle fullscreen">⛶</button><button id="pause" hidden aria-label="Map and pause">Ⅱ</button></div>
-<div id="hud" hidden><button id="tiltHint" hidden aria-label="Dismiss tilt steering tip">Tilt Steering is ON by default — tap Controls anytime to switch to Touch Joystick</button><aside id="liveChat" aria-label="Simulated spectator chat"><strong>LIVE CHAT</strong><div id="feed"></div></aside>
+<div id="hud" hidden><button id="tiltHint" hidden aria-label="Dismiss tilt steering tip">Tilt Steering is ON by default — tap Controls anytime to switch to Touch Joystick</button><aside id="liveChat" aria-label="Simulated spectator chat"><strong>LIVE CHAT</strong><div id="superchat" hidden></div><div id="feed"></div></aside>
  <section id="meters" class="glass"><div class="row"><strong id="hull">YOUR MACHINE / HULL</strong><b id="hp"></b></div><div class="bar"><i id="hpBar"></i></div><div class="row"><b>NITRO <span id="fuel"></span></b><b>ULTIMATE <span id="uval"></span></b></div><div class="row"><div class="bar"><i id="nitroBar"></i></div><div class="bar"><i id="ultBar"></i></div></div><div id="energyRow" class="row"><strong>CHAI ENERGY</strong><div class="bar"><i id="energyLevel"></i></div><b id="energyValue">100%</b></div></section>
  <div id="race" class="glass"><div class="extraStat">KM/H<b id="compactSpeed"></b></div><div class="extraStat">COINS<b id="compactCoins"></b></div><div>TIME<b id="timer"></b></div><div>SCORE<span id="boost" style="color:var(--mint)"></span><b id="points"></b></div><div>KOs<b id="kills"></b></div></div>
  <section id="comment" aria-label="Roasty Bhai live commentary" class="glass"><div id="hostface"></div><div><strong><i></i> Live / <span id="speaker">Ackno</span></strong><div id="speech"></div></div></section>
@@ -680,23 +684,8 @@ function showTiltHint(){
 let driftClock=0,passClock=0,previousCombo=0;
 const behind=new Set();
 function commentary(a,dt){
- if(abs(a.v)<2)return;
- mixDesk.driving(dt,!!a.cop);
- if(a.drift&&a.turn&&a.v>13){
-  driftClock+=dt;
-  if(driftClock>1.85){mixDesk.comment();driftClock=-4}
- }else driftClock=0;
- if(a.combo>=5&&previousCombo<5)mixDesk.comment();
- previousCombo=a.combo;
- passClock+=dt;if(passClock<.14)return;passClock=0;
- for(const b of sim.a){
-  if(b.id===a.id||!b.hp||b.foot||distance2(a,b)>18){behind.delete(b.id);continue}
-  const ahead=(a.x-b.x)*sin(a.h)+(a.z-b.z)*cos(a.h);
-  if(ahead>2)behind.add(b.id);
-  if(ahead< -1&&behind.delete(b.id)&&a.v>24&&a.v>b.v+10&&cos(a.h-b.h)>.5)mixDesk.comment()
- }
+ if(abs(a.v)>=2)mixDesk.driving(dt)
 }
-
 const tilt={on:false,key:0,base:null,receipt:0,attempted:false,pending:false};
 let defaultTilt=()=>{};
 function recenter(){tilt.angle=0;tilt.base=null;tilt.key=0}
@@ -704,8 +693,8 @@ function setupTilt(){
  $('tilt').hidden=!mobile;$('calibrate').hidden=!mobile;
  $('calibrate').onclick=()=>{recenter();toast('Hold the phone level to recenter')};
  function enable(on){
-  tilt.on=on;recenter();$('tilt').textContent=on?'Controls · Tilt':mobile?'Controls · Touch':'Tilt off';
-  $('tilt').classList.toggle('active',on);if(!on)hideTiltHint()
+  tilt.on=on;recenter();$('tilt').textContent=on?'CONTROLS: TILT (AUTO)':mobile?'Controls · Touch':'Tilt off';
+  $('tilt').setAttribute('aria-label',on?'TILT (AUTO)':'TOUCH');$('tilt').classList.toggle('active',on);if(!on)hideTiltHint()
  }
  async function requestTilt(){
   if(tilt.pending)return;
@@ -724,11 +713,11 @@ function setupTilt(){
  $('tiltHint').onclick=hideTiltHint;
  $('tilt').onclick=()=>{
   if(tilt.pending)return;
-  if(tilt.on){enable(false);return}
+  if(tilt.on){tilt.attempted=true;enable(false);return}
   requestTilt()
  };
  if(mobile){
-  $('tilt').textContent='Tilt auto';
+  enable(true);
   for(const id of ['go','party','again','launch','immersive','noFull'])$(id).addEventListener('click',defaultTilt,true)
  }
  addEventListener('deviceorientation',e=>{
@@ -1313,7 +1302,7 @@ function makeEvents(state){
  state.peds=['cow','chotu','ghost','halku'].map((kind,i)=>({kind,s:[96,257,lengthM*.56,lengthM*.81][i]+(Math.random()-.5)*(i?60:24),active:enabled[i],dir:Math.random()<.5?-1:1,start:-1,hop:-1,award:0,seen:0,near:0,d:0}));
  const [, ,g,h]=state.peds;
  if(ghost&&halku&&abs(delta(g.s,h.s))<120)h.s=mod(g.s+lengthM/2);
- const reveal=round===2||(round>2&&Math.random()<.45);
+ const reveal=round>=2&&Math.random()<.45;
  state.gapAt=reveal?15+Math.random()*17:-1;state.gap=null;state.seq=0;return state
 }
 function animateTraffic(dt){
@@ -1340,6 +1329,7 @@ function animateTraffic(dt){
  let bit=1<<a.id,q=locate(a),ahead=delta(p.s,q.s)*Math.sign(cos(a.h-q.h)),side=abs(p.d-q.d);
  const sight=p.kind==='halku'||p.kind==='ghost';
  if(!(p.seen&bit)&&(!sight||ahead>=0)){event(p.kind,a);p.seen|=bit}
+ if(p.kind==='ghost'&&(p.seen&bit)&&!(p.passed&bit)&&ahead<0){p.passed|=bit;event('ghostPass',a)}
  if(p.award&bit)continue;
  if(ahead>0&&ahead<15&&a.v>5)p.near|=bit;
  if(moving&&p.hop<0&&abs(ahead)<4&&side<2.65){p.from=p.d;p.hop=sim.t;event('warn',a,0,0,quick?1:0);p.award|=bit;break}
@@ -1566,10 +1556,13 @@ function fresh(roster,free=false){
 }
 function event(k,a,x=0,z=0,n=0,b=-1){const ev=[k,a.id,x,z,n,b];effect(ev);if(hosting)sendAll({ev,seq:++sim.seq,serial})}
 function gain(a,n){a.score+=round(n*(1+min(4,a.combo)*.2));a.chain=7;a.combo++}
-function hurt(v,src,n,dx,dz,force){
+function hurt(v,src,n,dx,dz,force,car=false){
+ const before=v.hp;
  if(v.hp<=0||v.immune>0||sim.free)return false;
  v.damageAt=sim.t;v.hp=max(0,v.hp-n);v.immune=1.75;v.hit=.38;v.up=force*.29;v.vx=dx*force;v.vz=dz*force;v.v=0;v.evade=1.1;
  src.ult=min(100,src.ult+n*.32);gain(src,n*3);event('hit',v,v.x,v.z,n,src.id);
+ if(before>22.5&&v.hp>0&&v.hp<=22.5)event('critical',v);
+ if(!v.hp&&car){v.ramDeath=true;if(sim.a.some(b=>b!==v&&!b.bot&&b.hp>0)&&sim.a.filter(b=>b.hp>0).length>1){v.deathCue=true;event('carDeath',v)}}
  if(!v.hp){src.ko++;src.coins+=6;gain(src,650);event('ko',src,v.x,v.z,0,v.id)}
  return true
 }
@@ -1634,7 +1627,7 @@ function tick(dt,inputs){dt=clamp(dt,0,.05);
  let va=a.vx*dx+a.vz*dz,vb=-b.vx*dx-b.vz*dz,closing=va+vb;
  if(closing<0)continue;
  let first=va>vb,src=first?a:b,dst=first?b:a,s=first?1:-1;
- if(!src.foot&&max(va,vb)>12&&closing>9&&hurt(dst,src,clamp(round(max(va,vb)*2.1),30,98),dx*s,dz*s,clamp(closing*1.38,22,49))){src.v*=.74;src.evade=1.7}
+ if(!src.foot&&max(va,vb)>12&&closing>9&&hurt(dst,src,clamp(round(max(va,vb)*2.1),30,98),dx*s,dz*s,clamp(closing*1.38,22,49),true)){src.v*=.74;src.evade=1.7}
  else{a.vx-=dx*closing*.62;a.vz-=dz*closing*.62;b.vx+=dx*closing*.62;b.vz+=dz*closing*.62}
  fence(a);fence(b);solidHalku(a,a.x,a.z);solidHalku(b,b.x,b.z)
  }
@@ -2067,10 +2060,10 @@ let stage=1,showcase=null,joy=0,sens=1,low=mobile,pad=mobile,signalTone='',lastS
 function pulse(c){$('vignette').animate([{background:c},{background:'transparent'}],{duration:520})}
 function trigger(k,id,x,z,n,other,close){
  if(id!==me){if(k==='boom'&&close)cue('rivalUltimate');return}
- let a=sim.a[me],name=({boom:'myUltimate',ko:'knockout',pick:'boost',dash:'beatLight',escape:'copEscape',bust:'copEscape',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',energyLow:'energyLow',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
+ let a=sim.a[me],name=({boom:'myUltimate',critical:'critical',carDeath:'carDeath',ghostPass:'ghostPass',fine:'caught',dash:'beatLight',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',energyLow:'energyLow',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
  liveFeed.event(k);
  if(name)cue(name,{time:sim.t});
- if(['stunt','secret'].includes(k))mixDesk.comment();
+ 
  if(['bounce','ram','mist','fine','drop','secret','respectH','dodge'].includes(k))mixDesk.resetQuiet();
  if(k==='ticket')pulse('#ffffffed');
  if(k==='bounce'&&turbo)nitro(false);if(k==='bounce'||k==='ram'){shake=.54;particles(x,z,true);fxCue('heavy')}
@@ -2087,14 +2080,19 @@ function trigger(k,id,x,z,n,other,close){
  let msg={hole:'Pothole! Suspension check',saved:'+200 SUSPENSION SAVED',respectH:'+300 HALKU RESPECT BONUS',stunt:'+500 STUNT BONUS',bounce:'HALKU • Return to sender',halku:'HALKU • Take the other lane',fall:'RASTA CHORI HO GAYA!'};
  if(msg[k])notice(msg[k])
 }
+let totalLosses=0,consecutiveLosses=0;
+try{totalLosses=nonneg(+sessionStorage.getItem('totalLosses'));consecutiveLosses=nonneg(+sessionStorage.getItem('consecutiveLosses'))}catch{}
 function endCard(a,place){
  clearTimeout(finale);let loss=place!==1||!a.hp;
  $('license').hidden=!loss;$('twist').hidden=true;
  $('over').querySelector('h2').textContent=a.fell?'RASTA CHORI HO GAYA — GAME OVER!':loss?'GAME OVER':'YOU WIN! #1';
- profile.lossStreak=loss?nonneg(profile.lossStreak)+1:0;save();
- mixDesk.ending(loss,profile.lossStreak,a.fell,sim.twist);
- const gag=$('lossGag');gag.hidden=!loss||profile.lossStreak%2!==0;
- if(!gag.hidden)gag.textContent='WHAT ARE YOU DOING?  ×'+profile.lossStreak+'  •  Brake bhi ek option hai!';
+ if(loss)totalLosses++;
+ consecutiveLosses=loss?consecutiveLosses+1:0;
+ try{sessionStorage.setItem('totalLosses',totalLosses);sessionStorage.setItem('consecutiveLosses',consecutiveLosses)}catch{}
+ profile.lossStreak=consecutiveLosses;save();
+ mixDesk.ending(loss,totalLosses,consecutiveLosses,a.fell,sim.twist,a.ramDeath&&!a.deathCue);
+ const gag=$('lossGag');gag.hidden=!loss||(consecutiveLosses<3&&totalLosses%2!==0);
+ if(!gag.hidden)gag.textContent='WHAT ARE YOU DOING?  ×'+(consecutiveLosses>=3?consecutiveLosses:totalLosses)+'  •  Brake bhi ek option hai!';
  if(loss)return;
  else if(sim.twist)finale=setTimeout(()=>{$('twist').hidden=false;$('place').textContent='2ND PLACE • PARODY FINISH';cue('sharma')},1500)
 }
@@ -2197,7 +2195,7 @@ function updateThumb(a){
  }
  if(!a.foot&&a.hp&&hypot(a.vx,a.vz)<.5&&distance2(a,taps[0])>20&&!paused){
  if(idleAt===null)idleAt=sim.t;
- if(sim.t-idleAt>=8){cue('slow');idleAt=Infinity}
+ if(sim.t-idleAt>=8)idleAt=Infinity
  }else idleAt=null;
  
 }
@@ -2227,6 +2225,15 @@ const liveFeed=(()=>{
  ];
  const reactions={gold:'Golden suitcase! Party kab?',ticket:'500 gaya, screenshot le lo!',escape:'Police ko bhi outplay kar diya!',bust:'SUV ki chhutti!',hole:'Suspension left the chat.',cow:'Gaay bhi paidal, bhai bhi paidal?',ghost:'Nagin dance on the highway!',halku:'Halku ahead, side se nikal!',bounce:'Reverse gear free mein mila!',tea:'Ek cutting mere liye bhi!',ko:'Lobby mein parcel bhej diya!',dash:'Green light OP!',drop:'Delivery time record!',dodge:'Chotu ko stunt bonus do!',warning:'Road kaun le gaya?!'};
  const box=$('liveChat'),feed=$('feed'),toggle=$('chatToggle');
+ const card=$('superchat');let expires=0;
+ mixDesk.onSuperchat=key=>{
+  if(phase!=='play'||box.hidden)return;
+  const big=Math.random()<.5,name=key.split('_')[2];
+  card.classList.toggle('big',big);card.hidden=false;expires=sim.t+4;
+  const tag=document.createElement('span');tag.textContent=name.toUpperCase();
+  card.replaceChildren(tag,'₹'+(big?100:40)+' SUPERCHAT');
+  card.animate?.([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:180})
+ };
  let bag=[],last=-1,next=0,lastReaction=-10;
  function show(){box.hidden=!!profile.hideChat;toggle.textContent='Live chat '+(box.hidden?'OFF':'ON');toggle.setAttribute('aria-pressed',String(!box.hidden))}
  toggle.onclick=()=>{profile.hideChat=!profile.hideChat;show();save()};show();
@@ -2246,9 +2253,9 @@ const liveFeed=(()=>{
   row.animate?.([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:270})
  }
  return {
-  reset(){feed.replaceChildren();lastReaction=-10;next=2.8;post('Live hai bhai!');post()},
+  reset(){card.hidden=true;feed.replaceChildren();lastReaction=-10;next=2.8;post('Live hai bhai!');post()},
   event(k){if(reactions[k]&&sim.t-lastReaction>1.15){post(reactions[k]);lastReaction=sim.t;next=Math.max(next,sim.t+1.6)}},
-  tick(){if(sim.t>=next){post();next=sim.t+3.2+Math.random()*1.5}}
+  tick(){if(sim.t>=expires)card.hidden=true;if(sim.t>=next){post();next=sim.t+3.2+Math.random()*1.5}}
  }
 })();
 function firstGesture(){

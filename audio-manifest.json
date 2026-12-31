@@ -1,0 +1,703 @@
+{
+    "schema_version":  1,
+    "base_path":  "sounds/",
+    "total_files_in_folder":  81,
+    "total_active_files":  72,
+    "total_disabled_files":  1,
+    "total_unmapped_files":  8,
+    "disabled_files":  [
+                           "collision.m4a"
+                       ],
+    "unmapped_existing_files":  [
+                                    "burst.m4a",
+                                    "climax.m4a",
+                                    "slow_roast.mp3",
+                                    "ultimate_damage.mp3",
+                                    "vo_roast_ackno.mp3",
+                                    "vo_roast_mythu.mp3",
+                                    "vo_roast_slarry.mp3",
+                                    "vo_roast_sleet.mp3"
+                                ],
+    "triggers":  {
+                     "match_start_intro":  {
+                                               "files":  [
+                                                             "encouragement.mp3"
+                                                         ],
+                                               "rule":  "Plays \"Ji haan, tum bhi sab ban sakte ho\" on match launch."
+                                           },
+                     "character_select":  {
+                                              "files":  {
+                                                            "slarry":  "select_slarry.mp3",
+                                                            "ackno":  "select_ackno.mp3",
+                                                            "mythu":  "select_mythu.mp3",
+                                                            "sleet":  "select_sleet.mp3"
+                                                        },
+                                              "rule":  "Plays character-select intro line when selecting each racer; select_slarry.mp3 is the Carry-style intro."
+                                          },
+                     "engines":  {
+                                     "loops":  {
+                                                   "slarry":  "engine_slarry.mp3",
+                                                   "ackno":  "engine_ackno.mp3",
+                                                   "mythu":  "engine_mythu.mp3",
+                                                   "sleet":  "engine_sleet.mp3"
+                                               },
+                                     "nitro_revs":  {
+                                                        "slarry":  "rev_slarry.mp3",
+                                                        "ackno":  "rev_ackno.mp3",
+                                                        "mythu":  "rev_mythu.mp3",
+                                                        "sleet":  "rev_sleet.mp3"
+                                                    },
+                                     "rule":  "Continuous engine loop per character plus nitro rev burst."
+                                 },
+                     "bgm":  {
+                                 "tracks":  {
+                                                "mumbai":  "bgm_mumbai.mp3",
+                                                "delhi":  "bgm_delhi.mp3",
+                                                "kolkata":  "bgm_kolkata.mp3",
+                                                "default":  "bgm.mp3",
+                                                "lobby":  "theme.m4a"
+                                            },
+                                 "rule":  "City/default BGM tracks during gameplay and theme.m4a for lobby/title screen."
+                             },
+                     "superchat_commentary":  {
+                                                  "files":  {
+                                                                "slarry":  [
+                                                                               "vo_roast_slarry_1.mp3",
+                                                                               "vo_roast_slarry_2.mp3",
+                                                                               "vo_roast_slarry_3.mp3"
+                                                                           ],
+                                                                "ackno":  [
+                                                                              "vo_roast_ackno_1.mp3",
+                                                                              "vo_roast_ackno_2.mp3",
+                                                                              "vo_roast_ackno_3.mp3"
+                                                                          ],
+                                                                "mythu":  [
+                                                                              "vo_roast_mythu_1.mp3",
+                                                                              "vo_roast_mythu_2.mp3",
+                                                                              "vo_roast_mythu_3.mp3"
+                                                                          ],
+                                                                "sleet":  [
+                                                                              "vo_roast_sleet_1.mp3",
+                                                                              "vo_roast_sleet_2.mp3",
+                                                                              "vo_roast_sleet_3.mp3"
+                                                                          ]
+                                                            },
+                                                  "interval_seconds":  [
+                                                                           11,
+                                                                           14
+                                                                       ],
+                                                  "rule":  "12 voiced roasts; active every 11-14s alongside Rs.40/Rs.100 Superchat popup."
+                                              },
+                     "red_light_break":  {
+                                             "files":  [
+                                                           "cop_chase.mp3",
+                                                           "sfx_cop_whistle.mp3",
+                                                           "sfx_camera.mp3"
+                                                       ],
+                                             "rule":  "Triggered on breaking a red light: cop_chase.mp3 (\"Aaliye re aaliye\") + sfx_cop_whistle.mp3 + sfx_camera.mp3."
+                                         },
+                     "cop_caught_challan":  {
+                                                "files":  [
+                                                              "challan_fine.mp3",
+                                                              "vo_challan_roast.mp3"
+                                                          ],
+                                                "rule":  "Triggered when caught by police for a challan."
+                                            },
+                     "chai_order":  {
+                                        "order_files":  [
+                                                            "chai_order.mp3",
+                                                            "sfx_chai_pour.mp3"
+                                                        ],
+                                        "boost_files":  [
+                                                            "chai_boost.mp3"
+                                                        ],
+                                        "rule":  "Plays chai_order.mp3 + sfx_chai_pour.mp3 on chai order, and chai_boost.mp3 on boost."
+                                    },
+                     "chai_low_timer":  {
+                                            "files":  [
+                                                          "tired.mp3"
+                                                      ],
+                                            "rule":  "Plays \"Tujhe thakan nahi lagti kya?\" when chai timer is low."
+                                        },
+                     "chudail_appear":  {
+                                            "files":  [
+                                                          "sfx_chudail_sting.mp3",
+                                                          "vo_chudail.mp3"
+                                                      ],
+                                            "rule":  "Plays sfx_chudail_sting.mp3 + vo_chudail.mp3 when Chudail appears."
+                                        },
+                     "chudail_after_pass":  {
+                                                "files":  [
+                                                              "ayyy.mp3"
+                                                          ],
+                                                "rule":  "Plays right after vo_chudail.mp3 finishes and player passes Chudail."
+                                            },
+                     "halku_appear":  {
+                                          "files":  [
+                                                        "vo_halku.mp3"
+                                                    ],
+                                          "rule":  "Plays when Halku appears."
+                                      },
+                     "cow_appear":  {
+                                        "files":  [
+                                                      "cow_enter.mp3",
+                                                      "vo_cow_roast.mp3",
+                                                      "cow_clap.mp3"
+                                                  ],
+                                        "cooldowns":  {
+                                                          "cow_enter_seconds":  18,
+                                                          "vo_cow_roast_seconds":  25
+                                                      },
+                                        "rule":  "cow_enter.mp3 on 1st \u0026 2nd cow sighting (18s cooldown) + vo_cow_roast.mp3 (suppressible, max once per 25s) + cow_clap.mp3."
+                                    },
+                     "chotu_stunt":  {
+                                         "files":  [
+                                                       "sfx_chotu_bell.mp3",
+                                                       "chotu_stunt.mp3"
+                                                   ],
+                                         "rule":  "Plays sfx_chotu_bell.mp3 + chotu_stunt.mp3 on Chotu stunt."
+                                     },
+                     "golden_suitcase_every_2nd":  {
+                                                       "files":  [
+                                                                     "coin_streak.mp3"
+                                                                 ],
+                                                       "rule":  "Plays \"Money follows my brother\" on every 2nd golden suitcase pickup."
+                                                   },
+                     "pothole_1st":  {
+                                         "files":  [
+                                                       "sfx_crack.mp3",
+                                                       "pothole_hit.mp3",
+                                                       "vo_pothole_roast.mp3"
+                                                   ],
+                                         "rule":  "Plays sfx_crack.mp3 + pothole_hit.mp3 / vo_pothole_roast.mp3 on 1st pothole hit."
+                                     },
+                     "pothole_2nd":  {
+                                         "files":  [
+                                                       "sfx_crack.mp3",
+                                                       "match_start.mp3"
+                                                   ],
+                                         "rule":  "Plays sfx_crack.mp3 + match_start.mp3 (\"Isme crowd bhar denge!\") on 2nd pothole hit."
+                                     },
+                     "hits_sequential":  {
+                                             "files":  [
+                                                           "hit_1.mp3",
+                                                           "hit_2.mp3",
+                                                           "hit_3.mp3"
+                                                       ],
+                                             "rule":  "Sequential non-fatal hit reactions (hit_1 -\u003e hit_2 -\u003e hit_3). collision.m4a is strictly DISABLED."
+                                         },
+                     "critical_low_hp_10_to_15_pct":  {
+                                                          "files":  [
+                                                                        "gameover_wipe.mp3"
+                                                                    ],
+                                                          "rule":  "Plays \"Aa gaye meri maut ka tamasha dekhne\" once when player HP drops to 10-15%."
+                                                      },
+                     "died_by_opponent_car_hit":  {
+                                                      "files":  [
+                                                                    "hit_4.mp3"
+                                                                ],
+                                                      "rule":  "Plays \"Mere saath anyay hua hai\" ONLY when killed specifically by an opponent car collision."
+                                                  },
+                     "ultimate_2nd_use":  {
+                                              "files":  [
+                                                            "ko_laugh.mp3"
+                                                        ],
+                                              "rule":  "Plays on 2nd Ultimate activation and every 2nd use."
+                                          },
+                     "game_over_primary_death":  {
+                                                     "files":  [
+                                                                   "vo_mubarak.mp3"
+                                                               ],
+                                                     "priority":  1,
+                                                     "rule":  "MUST be actively played as the primary Game Over / Wipeout voiceover on crashes, time-outs, and deaths, BEFORE vo_bribe.mp3."
+                                                 },
+                     "game_over_bribe_banner":  {
+                                                    "files":  [
+                                                                  "vo_bribe.mp3"
+                                                              ],
+                                                    "priority":  2,
+                                                    "rule":  "RTO 500/1000 bribe banner line, played after vo_mubarak.mp3."
+                                                },
+                     "sharma_ji_twist":  {
+                                             "files":  [
+                                                           "vo_sharma.mp3"
+                                                       ],
+                                             "rule":  "Plays on Sharma Ji twist."
+                                         },
+                     "loss_every_2nd_total":  {
+                                                  "files":  [
+                                                                "second_loss.mp3"
+                                                            ],
+                                                  "rule":  "Short \"What are you doing?!\" on every 2nd total loss, even if non-consecutive."
+                                              },
+                     "loss_streak_repeated":  {
+                                                  "files":  [
+                                                                "loss_streak_what.mp3"
+                                                            ],
+                                                  "rule":  "Longer version on 3+ consecutive losses."
+                                              },
+                     "rasta_chori":  {
+                                         "files":  [
+                                                       "vo_rasta_roast.mp3",
+                                                       "stolen_warn.mp3",
+                                                       "stolen_fail.mp3"
+                                                   ],
+                                         "rule":  "Triggered during Rasta Chori sequence."
+                                     },
+                     "near_miss":  {
+                                       "files":  [
+                                                     "near_miss.mp3"
+                                                 ],
+                                       "rule":  "Plays on near-miss."
+                                   },
+                     "victory_win":  {
+                                         "files":  [
+                                                       "signal_dash.mp3",
+                                                       "cow_clap.mp3"
+                                                   ],
+                                         "rule":  "Plays signal_dash.mp3 + cow_clap.mp3 on victory/win."
+                                     },
+                     "quiet_wildcard_pool":  {
+                                                 "files":  [
+                                                               "cop_escape.mp3",
+                                                               "ack.mp3",
+                                                               "random_event.mp3"
+                                                           ],
+                                                 "rule":  "1-2s quick wildcards played ONLY during silent stretches."
+                                             }
+                 },
+    "active_files":  [
+                         {
+                             "filename":  "ack.mp3",
+                             "path":  "sounds/ack.mp3",
+                             "size_bytes":  33128,
+                             "size_kb":  32.35
+                         },
+                         {
+                             "filename":  "ayyy.mp3",
+                             "path":  "sounds/ayyy.mp3",
+                             "size_bytes":  45600,
+                             "size_kb":  44.53
+                         },
+                         {
+                             "filename":  "bgm.mp3",
+                             "path":  "sounds/bgm.mp3",
+                             "size_bytes":  411639,
+                             "size_kb":  401.99
+                         },
+                         {
+                             "filename":  "bgm_delhi.mp3",
+                             "path":  "sounds/bgm_delhi.mp3",
+                             "size_bytes":  411639,
+                             "size_kb":  401.99
+                         },
+                         {
+                             "filename":  "bgm_kolkata.mp3",
+                             "path":  "sounds/bgm_kolkata.mp3",
+                             "size_bytes":  411639,
+                             "size_kb":  401.99
+                         },
+                         {
+                             "filename":  "bgm_mumbai.mp3",
+                             "path":  "sounds/bgm_mumbai.mp3",
+                             "size_bytes":  411639,
+                             "size_kb":  401.99
+                         },
+                         {
+                             "filename":  "chai_boost.mp3",
+                             "path":  "sounds/chai_boost.mp3",
+                             "size_bytes":  148721,
+                             "size_kb":  145.24
+                         },
+                         {
+                             "filename":  "chai_order.mp3",
+                             "path":  "sounds/chai_order.mp3",
+                             "size_bytes":  81127,
+                             "size_kb":  79.23
+                         },
+                         {
+                             "filename":  "challan_fine.mp3",
+                             "path":  "sounds/challan_fine.mp3",
+                             "size_bytes":  134835,
+                             "size_kb":  131.67
+                         },
+                         {
+                             "filename":  "chotu_stunt.mp3",
+                             "path":  "sounds/chotu_stunt.mp3",
+                             "size_bytes":  114981,
+                             "size_kb":  112.29
+                         },
+                         {
+                             "filename":  "coin_streak.mp3",
+                             "path":  "sounds/coin_streak.mp3",
+                             "size_bytes":  80603,
+                             "size_kb":  78.71
+                         },
+                         {
+                             "filename":  "cop_chase.mp3",
+                             "path":  "sounds/cop_chase.mp3",
+                             "size_bytes":  139014,
+                             "size_kb":  135.76
+                         },
+                         {
+                             "filename":  "cop_escape.mp3",
+                             "path":  "sounds/cop_escape.mp3",
+                             "size_bytes":  35151,
+                             "size_kb":  34.33
+                         },
+                         {
+                             "filename":  "cow_clap.mp3",
+                             "path":  "sounds/cow_clap.mp3",
+                             "size_bytes":  16108,
+                             "size_kb":  15.73
+                         },
+                         {
+                             "filename":  "cow_enter.mp3",
+                             "path":  "sounds/cow_enter.mp3",
+                             "size_bytes":  68055,
+                             "size_kb":  66.46
+                         },
+                         {
+                             "filename":  "encouragement.mp3",
+                             "path":  "sounds/encouragement.mp3",
+                             "size_bytes":  69142,
+                             "size_kb":  67.52
+                         },
+                         {
+                             "filename":  "engine_ackno.mp3",
+                             "path":  "sounds/engine_ackno.mp3",
+                             "size_bytes":  35569,
+                             "size_kb":  34.74
+                         },
+                         {
+                             "filename":  "engine_mythu.mp3",
+                             "path":  "sounds/engine_mythu.mp3",
+                             "size_bytes":  35569,
+                             "size_kb":  34.74
+                         },
+                         {
+                             "filename":  "engine_slarry.mp3",
+                             "path":  "sounds/engine_slarry.mp3",
+                             "size_bytes":  35569,
+                             "size_kb":  34.74
+                         },
+                         {
+                             "filename":  "engine_sleet.mp3",
+                             "path":  "sounds/engine_sleet.mp3",
+                             "size_bytes":  35569,
+                             "size_kb":  34.74
+                         },
+                         {
+                             "filename":  "gameover_wipe.mp3",
+                             "path":  "sounds/gameover_wipe.mp3",
+                             "size_bytes":  129713,
+                             "size_kb":  126.67
+                         },
+                         {
+                             "filename":  "hit_1.mp3",
+                             "path":  "sounds/hit_1.mp3",
+                             "size_bytes":  28568,
+                             "size_kb":  27.9
+                         },
+                         {
+                             "filename":  "hit_2.mp3",
+                             "path":  "sounds/hit_2.mp3",
+                             "size_bytes":  81066,
+                             "size_kb":  79.17
+                         },
+                         {
+                             "filename":  "hit_3.mp3",
+                             "path":  "sounds/hit_3.mp3",
+                             "size_bytes":  93138,
+                             "size_kb":  90.96
+                         },
+                         {
+                             "filename":  "hit_4.mp3",
+                             "path":  "sounds/hit_4.mp3",
+                             "size_bytes":  93138,
+                             "size_kb":  90.96
+                         },
+                         {
+                             "filename":  "ko_laugh.mp3",
+                             "path":  "sounds/ko_laugh.mp3",
+                             "size_bytes":  67334,
+                             "size_kb":  65.76
+                         },
+                         {
+                             "filename":  "loss_streak_what.mp3",
+                             "path":  "sounds/loss_streak_what.mp3",
+                             "size_bytes":  78296,
+                             "size_kb":  76.46
+                         },
+                         {
+                             "filename":  "match_start.mp3",
+                             "path":  "sounds/match_start.mp3",
+                             "size_bytes":  103591,
+                             "size_kb":  101.16
+                         },
+                         {
+                             "filename":  "near_miss.mp3",
+                             "path":  "sounds/near_miss.mp3",
+                             "size_bytes":  48829,
+                             "size_kb":  47.68
+                         },
+                         {
+                             "filename":  "pothole_hit.mp3",
+                             "path":  "sounds/pothole_hit.mp3",
+                             "size_bytes":  10911,
+                             "size_kb":  10.66
+                         },
+                         {
+                             "filename":  "random_event.mp3",
+                             "path":  "sounds/random_event.mp3",
+                             "size_bytes":  35151,
+                             "size_kb":  34.33
+                         },
+                         {
+                             "filename":  "rev_ackno.mp3",
+                             "path":  "sounds/rev_ackno.mp3",
+                             "size_bytes":  24702,
+                             "size_kb":  24.12
+                         },
+                         {
+                             "filename":  "rev_mythu.mp3",
+                             "path":  "sounds/rev_mythu.mp3",
+                             "size_bytes":  23448,
+                             "size_kb":  22.9
+                         },
+                         {
+                             "filename":  "rev_slarry.mp3",
+                             "path":  "sounds/rev_slarry.mp3",
+                             "size_bytes":  25120,
+                             "size_kb":  24.53
+                         },
+                         {
+                             "filename":  "rev_sleet.mp3",
+                             "path":  "sounds/rev_sleet.mp3",
+                             "size_bytes":  23866,
+                             "size_kb":  23.31
+                         },
+                         {
+                             "filename":  "second_loss.mp3",
+                             "path":  "sounds/second_loss.mp3",
+                             "size_bytes":  18620,
+                             "size_kb":  18.18
+                         },
+                         {
+                             "filename":  "select_ackno.mp3",
+                             "path":  "sounds/select_ackno.mp3",
+                             "size_bytes":  172660,
+                             "size_kb":  168.61
+                         },
+                         {
+                             "filename":  "select_mythu.mp3",
+                             "path":  "sounds/select_mythu.mp3",
+                             "size_bytes":  31912,
+                             "size_kb":  31.16
+                         },
+                         {
+                             "filename":  "select_slarry.mp3",
+                             "path":  "sounds/select_slarry.mp3",
+                             "size_bytes":  125848,
+                             "size_kb":  122.9
+                         },
+                         {
+                             "filename":  "select_sleet.mp3",
+                             "path":  "sounds/select_sleet.mp3",
+                             "size_bytes":  119264,
+                             "size_kb":  116.47
+                         },
+                         {
+                             "filename":  "sfx_camera.mp3",
+                             "path":  "sounds/sfx_camera.mp3",
+                             "size_bytes":  16134,
+                             "size_kb":  15.76
+                         },
+                         {
+                             "filename":  "sfx_chai_pour.mp3",
+                             "path":  "sounds/sfx_chai_pour.mp3",
+                             "size_bytes":  35569,
+                             "size_kb":  34.74
+                         },
+                         {
+                             "filename":  "sfx_chotu_bell.mp3",
+                             "path":  "sounds/sfx_chotu_bell.mp3",
+                             "size_bytes":  33897,
+                             "size_kb":  33.1
+                         },
+                         {
+                             "filename":  "sfx_chudail_sting.mp3",
+                             "path":  "sounds/sfx_chudail_sting.mp3",
+                             "size_bytes":  38077,
+                             "size_kb":  37.18
+                         },
+                         {
+                             "filename":  "sfx_cop_whistle.mp3",
+                             "path":  "sounds/sfx_cop_whistle.mp3",
+                             "size_bytes":  38077,
+                             "size_kb":  37.18
+                         },
+                         {
+                             "filename":  "sfx_crack.mp3",
+                             "path":  "sounds/sfx_crack.mp3",
+                             "size_bytes":  17900,
+                             "size_kb":  17.48
+                         },
+                         {
+                             "filename":  "signal_dash.mp3",
+                             "path":  "sounds/signal_dash.mp3",
+                             "size_bytes":  156880,
+                             "size_kb":  153.2
+                         },
+                         {
+                             "filename":  "stolen_fail.mp3",
+                             "path":  "sounds/stolen_fail.mp3",
+                             "size_bytes":  243607,
+                             "size_kb":  237.9
+                         },
+                         {
+                             "filename":  "stolen_warn.mp3",
+                             "path":  "sounds/stolen_warn.mp3",
+                             "size_bytes":  95231,
+                             "size_kb":  93
+                         },
+                         {
+                             "filename":  "theme.m4a",
+                             "path":  "sounds/theme.m4a",
+                             "size_bytes":  111567,
+                             "size_kb":  108.95
+                         },
+                         {
+                             "filename":  "tired.mp3",
+                             "path":  "sounds/tired.mp3",
+                             "size_bytes":  177778,
+                             "size_kb":  173.61
+                         },
+                         {
+                             "filename":  "vo_bribe.mp3",
+                             "path":  "sounds/vo_bribe.mp3",
+                             "size_bytes":  166808,
+                             "size_kb":  162.9
+                         },
+                         {
+                             "filename":  "vo_challan_roast.mp3",
+                             "path":  "sounds/vo_challan_roast.mp3",
+                             "size_bytes":  76529,
+                             "size_kb":  74.74
+                         },
+                         {
+                             "filename":  "vo_chudail.mp3",
+                             "path":  "sounds/vo_chudail.mp3",
+                             "size_bytes":  94083,
+                             "size_kb":  91.88
+                         },
+                         {
+                             "filename":  "vo_cow_roast.mp3",
+                             "path":  "sounds/vo_cow_roast.mp3",
+                             "size_bytes":  99099,
+                             "size_kb":  96.78
+                         },
+                         {
+                             "filename":  "vo_halku.mp3",
+                             "path":  "sounds/vo_halku.mp3",
+                             "size_bytes":  73185,
+                             "size_kb":  71.47
+                         },
+                         {
+                             "filename":  "vo_mubarak.mp3",
+                             "path":  "sounds/vo_mubarak.mp3",
+                             "size_bytes":  92830,
+                             "size_kb":  90.65
+                         },
+                         {
+                             "filename":  "vo_pothole_roast.mp3",
+                             "path":  "sounds/vo_pothole_roast.mp3",
+                             "size_bytes":  87396,
+                             "size_kb":  85.35
+                         },
+                         {
+                             "filename":  "vo_rasta_roast.mp3",
+                             "path":  "sounds/vo_rasta_roast.mp3",
+                             "size_bytes":  99099,
+                             "size_kb":  96.78
+                         },
+                         {
+                             "filename":  "vo_roast_ackno_1.mp3",
+                             "path":  "sounds/vo_roast_ackno_1.mp3",
+                             "size_bytes":  77783,
+                             "size_kb":  75.96
+                         },
+                         {
+                             "filename":  "vo_roast_ackno_2.mp3",
+                             "path":  "sounds/vo_roast_ackno_2.mp3",
+                             "size_bytes":  72767,
+                             "size_kb":  71.06
+                         },
+                         {
+                             "filename":  "vo_roast_ackno_3.mp3",
+                             "path":  "sounds/vo_roast_ackno_3.mp3",
+                             "size_bytes":  61901,
+                             "size_kb":  60.45
+                         },
+                         {
+                             "filename":  "vo_roast_mythu_1.mp3",
+                             "path":  "sounds/vo_roast_mythu_1.mp3",
+                             "size_bytes":  87814,
+                             "size_kb":  85.76
+                         },
+                         {
+                             "filename":  "vo_roast_mythu_2.mp3",
+                             "path":  "sounds/vo_roast_mythu_2.mp3",
+                             "size_bytes":  74857,
+                             "size_kb":  73.1
+                         },
+                         {
+                             "filename":  "vo_roast_mythu_3.mp3",
+                             "path":  "sounds/vo_roast_mythu_3.mp3",
+                             "size_bytes":  59393,
+                             "size_kb":  58
+                         },
+                         {
+                             "filename":  "vo_roast_slarry_1.mp3",
+                             "path":  "sounds/vo_roast_slarry_1.mp3",
+                             "size_bytes":  88232,
+                             "size_kb":  86.16
+                         },
+                         {
+                             "filename":  "vo_roast_slarry_2.mp3",
+                             "path":  "sounds/vo_roast_slarry_2.mp3",
+                             "size_bytes":  71096,
+                             "size_kb":  69.43
+                         },
+                         {
+                             "filename":  "vo_roast_slarry_3.mp3",
+                             "path":  "sounds/vo_roast_slarry_3.mp3",
+                             "size_bytes":  63990,
+                             "size_kb":  62.49
+                         },
+                         {
+                             "filename":  "vo_roast_sleet_1.mp3",
+                             "path":  "sounds/vo_roast_sleet_1.mp3",
+                             "size_bytes":  71932,
+                             "size_kb":  70.25
+                         },
+                         {
+                             "filename":  "vo_roast_sleet_2.mp3",
+                             "path":  "sounds/vo_roast_sleet_2.mp3",
+                             "size_bytes":  69006,
+                             "size_kb":  67.39
+                         },
+                         {
+                             "filename":  "vo_roast_sleet_3.mp3",
+                             "path":  "sounds/vo_roast_sleet_3.mp3",
+                             "size_bytes":  57721,
+                             "size_kb":  56.37
+                         },
+                         {
+                             "filename":  "vo_sharma.mp3",
+                             "path":  "sounds/vo_sharma.mp3",
+                             "size_bytes":  144238,
+                             "size_kb":  140.86
+                         }
+                     ]
+}

@@ -12,12 +12,8 @@ const lines={
  vo_roast_mythu:['Mythu, smile badiya hai... ab mirror bhi dekh lo!','Mythu bhai... stunt tha ya network gaya?','Mythu, traffic ruk gaya... autograph ke liye nahi!'],
  vo_roast_sleet:['Sleet bhai... drift ka bill papa ko bheju?','Sleet, speed toh hai... direction kab aayegi?','Sleet, kya timing hai... har signal pe red!']
 };
-const clips={
- match_start:'Match start',signal_dash:'Beat the signal',challan_fine:'Red light fine',cop_chase:'Cop chase',pothole_hit:'Pothole',cow_enter:'Cow arrives',cow_clap:'Cow applause',near_miss:'Near miss',chotu_stunt:'Chotu passes',stolen_warn:'Rasta chori warning',stolen_fail:'Road fall',coin_streak:'3x coins',ko_laugh:'Rival knockout',chai_boost:'Chai turbo',slow_roast:'Too slow',gameover_wipe:'Wipeout',
- select_slarry:'Lock Slarry',select_ackno:'Lock Ackno',select_mythu:'Lock Mythu',select_sleet:'Lock Sleet',
- hit_1:'First hit',hit_2:'Second hit',hit_3:'Third hit',hit_4:'Fourth hit',loss_streak_what:'What are you doing?',ack:'Unexpected twist',tired:'Chai reminder',ayyy:'Second close pass',cop_escape:'Second escape',ultimate_damage:'Second ultimate hit',encouragement:'Opening cheer',second_loss:'Second loss'
-};
-const rules={...Object.fromEntries(Object.keys(clips).map(k=>[k,k])),hit:null,beatLight:'signal_dash',jumpRed:'challan_fine',chase:'cop_chase',pothole:'pothole_hit',cow:'cow_enter',clap:'cow_clap',chotu:'chotu_stunt',roadWarning:'stolen_warn',roadFall:'stolen_fail',knockout:'ko_laugh',boost:'chai_boost',slow:'slow_roast',wipeout:'gameover_wipe',unexpected:'ack',chaiHit:'near_miss',};
+const files=Object.freeze({"ack":"ack.mp3","ayyy":"ayyy.mp3","bgm":"bgm.mp3","bgm_delhi":"bgm_delhi.mp3","bgm_kolkata":"bgm_kolkata.mp3","bgm_mumbai":"bgm_mumbai.mp3","chai_boost":"chai_boost.mp3","chai_order":"chai_order.mp3","challan_fine":"challan_fine.mp3","chotu_stunt":"chotu_stunt.mp3","coin_streak":"coin_streak.mp3","cop_chase":"cop_chase.mp3","cop_escape":"cop_escape.mp3","cow_clap":"cow_clap.mp3","cow_enter":"cow_enter.mp3","encouragement":"encouragement.mp3","engine_ackno":"engine_ackno.mp3","engine_mythu":"engine_mythu.mp3","engine_slarry":"engine_slarry.mp3","engine_sleet":"engine_sleet.mp3","gameover_wipe":"gameover_wipe.mp3","hit_1":"hit_1.mp3","hit_2":"hit_2.mp3","hit_3":"hit_3.mp3","hit_4":"hit_4.mp3","ko_laugh":"ko_laugh.mp3","loss_streak_what":"loss_streak_what.mp3","match_start":"match_start.mp3","near_miss":"near_miss.mp3","pothole_hit":"pothole_hit.mp3","random_event":"random_event.mp3","rev_ackno":"rev_ackno.mp3","rev_mythu":"rev_mythu.mp3","rev_slarry":"rev_slarry.mp3","rev_sleet":"rev_sleet.mp3","second_loss":"second_loss.mp3","select_ackno":"select_ackno.mp3","select_mythu":"select_mythu.mp3","select_slarry":"select_slarry.mp3","select_sleet":"select_sleet.mp3","sfx_camera":"sfx_camera.mp3","sfx_chai_pour":"sfx_chai_pour.mp3","sfx_chotu_bell":"sfx_chotu_bell.mp3","sfx_chudail_sting":"sfx_chudail_sting.mp3","sfx_cop_whistle":"sfx_cop_whistle.mp3","sfx_crack":"sfx_crack.mp3","signal_dash":"signal_dash.mp3","stolen_fail":"stolen_fail.mp3","stolen_warn":"stolen_warn.mp3","theme.m4a":"theme.m4a","tired":"tired.mp3","vo_bribe":"vo_bribe.mp3","vo_challan_roast":"vo_challan_roast.mp3","vo_chudail":"vo_chudail.mp3","vo_cow_roast":"vo_cow_roast.mp3","vo_halku":"vo_halku.mp3","vo_mubarak":"vo_mubarak.mp3","vo_pothole_roast":"vo_pothole_roast.mp3","vo_rasta_roast":"vo_rasta_roast.mp3","vo_roast_ackno_1":"vo_roast_ackno_1.mp3","vo_roast_ackno_2":"vo_roast_ackno_2.mp3","vo_roast_ackno_3":"vo_roast_ackno_3.mp3","vo_roast_mythu_1":"vo_roast_mythu_1.mp3","vo_roast_mythu_2":"vo_roast_mythu_2.mp3","vo_roast_mythu_3":"vo_roast_mythu_3.mp3","vo_roast_slarry_1":"vo_roast_slarry_1.mp3","vo_roast_slarry_2":"vo_roast_slarry_2.mp3","vo_roast_slarry_3":"vo_roast_slarry_3.mp3","vo_roast_sleet_1":"vo_roast_sleet_1.mp3","vo_roast_sleet_2":"vo_roast_sleet_2.mp3","vo_roast_sleet_3":"vo_roast_sleet_3.mp3","vo_sharma":"vo_sharma.mp3"});
+const clips=files;
 const fxNames='horn truck bell shutter whistle thud ghost red yellow green touch medium rail heavy bump knock tap back jump punch crack camera'.split(' ');
 const {sin,cos,exp,min,max,tanh,PI}=Math,TAU=2*PI,SR=24000;
 const clamp=x=>max(0,min(1,x)),bank=new Map();
@@ -123,8 +119,9 @@ class AudioManager{
  reset(){
   for(const id of this.jobs.values())clearTimeout(id);this.jobs.clear();
   this.lastHitAt=-Infinity;this.pendingHit=false;
-  this.silentSince=-Infinity;this.cowAfter=0;this.reserved=null;
-  this.count={};this.suitcaseCounter=0;this.cowSightingCount=0;this.potholeHitCount=0;this.boostSoundActive=false;this.lastBoost=-Infinity;this.revNode=null;this.wildCount=0;this.roastDeck=[];this.nextRoast=(this.ctx?.currentTime||0)+12+Math.random()*3;this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
+  this.silentSince=-Infinity;this.casualEnd=false;this.cowAfter=0;this.cowRoastAfter=0;this.ghost=null;this.ultimateUseCount=0;this.challans=0;this.teaBoost=false;this.lastNear=-Infinity;this.reserved=null;
+  this.count={};this.suitcaseCounter=0;this.cowSightingCount=0;this.potholeHitCount=0;this.boostSoundActive=false;this.lastBoost=-Infinity;this.revNode=null;this.wildCount=0;this.roastDeck=[];this.nextRoast=11+Math.random()*3;
+this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
  }
  cancel(key){clearTimeout(this.jobs.get(key));this.jobs.delete(key)}
  later(key,ms,fn){this.cancel(key);this.jobs.set(key,setTimeout(()=>{this.jobs.delete(key);fn()},ms))}
@@ -155,8 +152,7 @@ class AudioManager{
  gain(node,v,time=.025){if(node){let t=this.ctx.currentTime;node.gain.cancelScheduledValues(t);node.gain.setTargetAtTime(v,t,time)}}
  muteMusic(flag=true){this.musicOff=!!flag;this.gain(this.channel.music,flag?0:this.musicLevel)}
  async load(key){
-  if(key!=='random event'&&!/^[a-z0-9_]+(?:\.m4a)?$/.test(key))return null;
-  const file=key.endsWith('.m4a')?key:key+'.mp3';
+  const file=Object.hasOwn(files,key)?files[key]:null;if(!file)return null;
   if(!this.cache.has(file)){
    const task=(async()=>{
     let bytes;
@@ -208,11 +204,11 @@ class AudioManager{
   if(['mumbai','delhi','kolkata'].includes(key)){this.map=key;key='race'}
   const list=key==='lobby'?['theme.m4a','bgm']:['bgm_'+this.map,'bgm'];
   let d,label='Procedural remix';
-  for(let f of list){if(id!==this.musicToken)return;d=await this.load(f);if(d){label=f.includes('.')?f:f+'.mp3';break}}
+  for(let f of list){if(id!==this.musicToken)return;d=await this.load(f);if(d){label=files[f];break}}
   if(id!==this.musicToken)return;
   // Retain the lobby theme and current race track only.
-  for(const name of this.decoded.keys())if(key!=='lobby'&&name.startsWith('bgm')&&name+'.mp3'!==label){
-   this.decoded.delete(name);this.cache.delete(name+'.mp3')
+  for(const name of this.decoded.keys())if(key!=='lobby'&&name.startsWith('bgm')&&files[name]!==label){
+   this.decoded.delete(name);this.cache.delete(files[name])
   }
   this.cut(this.song);d=d||this.built('groove');this.song=this.source({...d,volume:d.volume*(key==='lobby'?.52:1)},'music',true);
 
@@ -227,8 +223,8 @@ class AudioManager{
  updateDuck(){
   const active=this.clips.length>0;
   for(const k of ['voice','meme','cow','roast'])if(this.channel[k])this.channel[k].gain.value=this.fxOff?0:1;
-  this.gain(this.duck,active?.35:1,active?.045:.26);
-  this.gain(this.channel.engine,this.fxOff?0:active?.35:1,active?.045:.24)
+  this.gain(this.duck,active?.30:1,active?.045:.26);
+  this.gain(this.channel.engine,this.fxOff?0:active?.30:1,active?.045:.24)
  }
  cut(o){
   if(!o)return;
@@ -257,8 +253,9 @@ class AudioManager{
   if(agent){this.load('engine_'+agent);this.load('rev_'+agent)}
   if(this.warmed)return;
   this.warmed=true;
-  for(const key of ['select_ackno','select_slarry','select_mythu','select_sleet','match_start','sfx_crack','chotu_stunt','vo_pothole_roast','vo_halku','sfx_chudail_sting','vo_chudail','vo_challan_roast','sfx_camera','sfx_cop_whistle','coin_streak','tired','random event','vo_cow_roast','signal_dash','cow_clap'])this.load(key);
-  const rest=['vo_rasta_roast','chai_order','cop_escape','pothole_hit','hit_1','hit_2','hit_3','hit_4','sfx_chotu_bell','sfx_chai_pour','stolen_warn','ko_laugh','near_miss','chai_boost','slow_roast','gameover_wipe','vo_bribe','vo_sharma','loss_streak_what',...this.roasts];
+  const hot='select_ackno select_slarry select_mythu select_sleet encouragement sfx_crack sfx_camera sfx_cop_whistle cop_chase vo_halku vo_chudail sfx_chudail_sting cow_enter chotu_stunt sfx_chotu_bell hit_1 coin_streak'.split(' ');
+  for(const k of hot)this.load(k);
+  const rest=[...new Set(['vo_rasta_roast','ayyy','tired','chai_order','pothole_hit','match_start','challan_fine','vo_mubarak',...this.roasts,...Object.keys(files)])].filter(k=>!hot.includes(k)&&!/^bgm|^engine_|^rev_|m4a$/.test(k));
   // Stagger background decodes on phones. Gameplay loads can always start immediately.
   const preload=async()=>{for(const k of rest){if(this.disposed)return;await this.load(k);await new Promise(r=>setTimeout(r,48))}};
   setTimeout(preload,120)
@@ -268,6 +265,16 @@ class AudioManager{
   this.menu=true;this.music('lobby')
  }
  // Short button transients and an original major chord share the effects bus.
+ chime(){
+  const c=this.ctx;
+  for(const [i,hz] of [1175,1760].entries()){
+   const n=c.createOscillator(),g=c.createGain(),at=c.currentTime+i*.058;
+   n.frequency.value=hz;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.12,at+.005);
+   g.gain.exponentialRampToValueAtTime(.0001,at+.24);
+   n.connect(g).connect(this.channel.sfx);const o={n,g,bus:'sfx'};this.nodes.add(o);
+   n.onended=()=>{n.disconnect();g.disconnect();this.nodes.delete(o)};n.start(at);n.stop(at+.25)
+  }
+ }
  accent(win=false){
   if(this.fxOff||!this.ctx)return;
   const c=this.ctx,t=c.currentTime;
@@ -296,9 +303,8 @@ class AudioManager{
   if(i>=0){
    this.clips.splice(i,1);
    const now=this.ctx.currentTime;
-   this.silentSince=now;this.resetQuiet();
-   if(o.bus==='roast')this.nextRoast=now+12+Math.random()*3;
-   if(o.tier===3)this.cowAfter=now+20;
+   this.silentSince=now;this.casualEnd=o.tier===3||o.bus==='roast';this.resetQuiet();
+   if(o.key==='vo_chudail'&&this.ghost){this.ghost.finished=true;this.afterGhost()}
    if(o===this.captionOwner){this.captionOwner=null;this.caption('')}
    this.updateDuck()
   }
@@ -317,17 +323,13 @@ class AudioManager{
   return this.play('select_'+agent,'meme',false,this.previewId)
  }
  tier(key){
-  if(['vo_chudail','vo_halku','vo_rasta_roast','stolen_warn','stolen_fail','chai_order','gameover_wipe','loss_streak_what','second_loss','vo_bribe','vo_sharma'].includes(key))return 1;
-  if(['vo_challan_roast','challan_fine','tired','coin_streak','vo_pothole_roast','pothole_hit','match_start','chotu_stunt'].includes(key))return 2;
-  return ['cow_enter','vo_cow_roast'].includes(key)?3:4
+  if(['vo_halku','vo_chudail','ayyy','chai_order','stolen_warn','stolen_fail','vo_rasta_roast','vo_mubarak','vo_sharma','vo_bribe','second_loss','loss_streak_what','hit_4'].includes(key))return 1;
+  return ['cow_enter','vo_cow_roast','random_event','cop_escape','ack','near_miss','signal_dash','chai_boost'].includes(key)?3:2
  }
- available(tier,roast=false){
-  if(this.fxOff)return false;
-  const active=this.reserved||this.clips[0],now=this.ctx?.currentTime||0;
-  if(active&&(active.tier===1||tier>=3))return false;
-  if(tier===3&&now<this.cowAfter)return false;
-  if(tier===4&&(now-this.silentSince<4.5||roast&&now<this.nextRoast))return false;
-  return true
+ available(tier){
+  const current=this.reserved||this.clips[0];
+  if(this.fxOff||current?.tier===1)return false;
+  return tier<3||(!current&&(this.ctx?.currentTime||0)-this.silentSince>=3)
  }
  play(key,bus='meme',wait=false,previewId=null,override=0){
   if(this.fxOff)return;
@@ -336,26 +338,21 @@ class AudioManager{
   const tier=override||this.tier(key);
   if(!preview&&!this.available(tier,roast))return;
   if(preview&&this.clips.length)return;
-  if(!this.decoded.has(key)&&tier>1&&!preview&&key!=='match_start'){
-   // Cold optional effects are primed for next time, never replayed late.
-   if(this.master)this.load(key);
-   return
-  }
+  if(!Object.hasOwn(files,key))return;
   const request=this.reserved={tier,preview};
   let at=0;
   const prev=this.clips[0];
   if(prev){
    if(tier===1){
     at=this.fade(prev,.2)||this.ctx.currentTime;
-    if(prev.bus==='roast')this.nextRoast=at+12+Math.random()*3;
-    if(prev.tier===3)this.cowAfter=at+20;
+
     this.clips.length=0;
     if(this.captionOwner===prev){this.captionOwner=null;this.caption('')}
    }else{this.cut(prev);this.ended(prev)}
   }
   if(tier===1)bus='voice';
   if(roast)bus='roast';
-  if(tier===3)bus='cow';
+  if(key==='cow_enter'||key==='vo_cow_roast')bus='cow';
   const start=d=>{
    if(request!==this.reserved)return;
    this.reserved=null;
@@ -376,12 +373,15 @@ class AudioManager{
    const o=this.source(tier===1?{...d,volume:1}:d,bus,false,limit,tier===1||key==='tired',at);o.tier=tier;o.key=key;this.clips.push(o);this.lastClip=key;
    if(/^hit_[1-4]$/.test(key)){this.lastHitAt=this.now();this.pendingHit=false}
    if(previewId!==null)this.preview=o;
+   if(roast){this.chime();this.onSuperchat?.(key)}
+   if(key==='cow_enter')this.cowAfter=this.ctx.currentTime+18;
+   if(key==='vo_cow_roast')this.cowRoastAfter=this.ctx.currentTime+25;
    if(bus==='voice'||bus==='roast'){
     let label=lines[key.replace(/_[123]$/,'')];
     if(Array.isArray(label))label=label[Number(key.slice(-1))-1];
     if(label){this.captionOwner=o;this.caption(label,key)}
    }
-   this.updateDuck();this.report(key+'.mp3');
+   this.updateDuck();this.report(files[key]);
    if(wait)return new Promise(resolve=>o.finish=resolve)
   };
   if(this.decoded.has(key))return start(this.decoded.get(key));
@@ -390,34 +390,40 @@ class AudioManager{
  }
  meme(k,wait=false){return this.play(k,'meme',wait)}
  line(k){return this.play(k,'voice')}
- resetQuiet(){this.quiet=14+Math.random()*4}
- driving(dt,chase=false){
-  if(!this.started||this.fxOff||this.wildCount>=3||this.clips.length||this.reserved)return;
-  this.quiet-=dt;
-  if(this.quiet>0||!this.available(4))return;
-  this.resetQuiet();
-  const pool=['chai_boost','slow_roast','chotu_stunt','near_miss','ko_laugh','random event']
-   .filter(k=>k!==this.lastClip&&!(k==='random event'&&this.lastClip==='cop_escape')&&k!==this.lastWild&&this.decoded.has(k));
-  if(!pool.length)return;
-  const key=chase&&pool.includes('random event')&&Math.random()<.5?'random event':pool[Math.floor(Math.random()*pool.length)];
-  this.lastWild=key;this.wildCount++;
-  return this.play(key,'meme',false,null,4)
+ resetQuiet(){this.quiet=10+Math.random()*3}
+ afterGhost(){
+  if(!this.ghost?.finished||!this.ghost.passed)return;
+  this.ghost=null;this.line('ayyy')
  }
- comment(){
-  if(!this.started||!this.available(4,true))return;
-  if(!this.roastDeck.length)this.roastDeck=this.roasts.slice();
-  const options=this.roastDeck.filter(k=>k!==this.lastRoast&&this.decoded.has(k));
-  if(!options.length)return;
-  const key=options[Math.floor(Math.random()*options.length)];
-  this.roastDeck.splice(this.roastDeck.indexOf(key),1);this.lastRoast=key;
-  return this.line(key)
+ driving(dt){
+  if(!this.started||this.fxOff)return;
+  this.nextRoast-=dt;
+  if(this.nextRoast<=0&&this.available(2)){
+   const current=this.clips[0];
+   if((current&&current.tier===2&&current.bus!=='roast')||(!current&&(this.ctx.currentTime-this.silentSince>=3||!this.casualEnd))){
+    const pool=this.roasts.filter(k=>k!==this.lastRoast&&this.decoded.has(k));
+    if(pool.length){
+     this.lastRoast=pool[Math.floor(Math.random()*pool.length)];
+     this.nextRoast=11+Math.random()*3;return this.line(this.lastRoast)
+    }
+   }
+  }
+  if(this.clips.length||this.reserved)return;
+  this.quiet-=dt;
+  if(this.quiet>0||!this.available(3))return;
+  // The two supplied siren clips are byte-identical. Avoid repeating either alias.
+  const pool=['cop_escape','ack','random_event'].filter(k=>this.decoded.has(k)&&
+   (!this.lastWild||(k==='ack')!==(this.lastWild==='ack')));
+  if(!pool.length)return;
+  this.resetQuiet();this.lastWild=pool[Math.floor(Math.random()*pool.length)];
+  return this.meme(this.lastWild)
  }
  startRev(agent){
   const key='rev_'+agent,id=this.voiceToken,request=this.revRequest=(this.revRequest||0)+1;
   const fire=d=>{
    if(!d||id!==this.voiceToken||this.fxOff||request!==this.revRequest||!this.started||!this.motorKey)return;
    if(this.revNode)this.cut(this.revNode);
-   this.revNode=this.source(d,'sfx');this.revNode.key=key;this.report(key+'.mp3')
+   this.revNode=this.source(d,'sfx');this.revNode.key=key;this.report(files[key])
   };
   if(this.decoded.has(key))fire(this.decoded.get(key));else this.load(key).then(fire)
  }
@@ -426,7 +432,7 @@ class AudioManager{
   const key=classic?'classic':'engine_'+agent;
   const fresh=boost&&!this.boostSoundActive;
   if(!boost&&!held)this.boostSoundActive=false;
-  if(fresh)this.boostSoundActive=true;
+  if(fresh){this.boostSoundActive=true;if(this.teaBoost){this.teaBoost=false;this.meme('chai_boost')}}
   const changed=this.motorKey!==key;
   if(changed){this.stopEngine();this.motorKey=key}
   if(fresh&&!classic&&this.now()-this.lastBoost>=1500){this.lastBoost=this.now();this.startRev(agent)}
@@ -450,65 +456,61 @@ class AudioManager{
   if(this.motor)this.motor.n.playbackRate.setTargetAtTime(.75+1.1*clamp(speed),this.ctx.currentTime,.06);
 
  }
- async ending(loss,streak,fall,twist){
-  this.stop();const id=this.epoch;
-  if(!loss){this.accent(true);this.play('signal_dash','meme',false,null,2);this.sfx('cow_clap');return}
-  if(fall)await this.meme('stolen_fail',true);
-  if(id!==this.epoch)return;
-  await this.meme('gameover_wipe',true);
-  if(id!==this.epoch)return;
-  if(streak>=2&&streak%2===0)await this.meme('loss_streak_what',true);
-  if(id===this.epoch)this.line('vo_bribe')
+async ending(loss,total,streak,fall,twist,ram){
+  this.stop();const id=this.epoch,token=this.voiceToken;
+  const live=()=>id===this.epoch&&token===this.voiceToken&&!this.fxOff;
+  if(!live())return;
+  if(!loss){
+   if(!twist){this.accent(true);this.play('signal_dash','meme',false,null,2);this.sfx('cow_clap')}
+   return
+  }
+  if(ram||fall)await this.meme(ram?'hit_4':'stolen_fail',true);
+  if(!live())return;
+  await this.meme(streak>=3?'loss_streak_what':total%2===0?'second_loss':'vo_mubarak',true);
+  if(live())this.later('bribe',400,()=>{if(live())this.line('vo_bribe')})
  }
  event(k,o={}){
-  if(!['agent','teaStall','bay','missChai','clap','suitcase','cow','roast'].includes(k))this.resetQuiet();
   switch(k){
    case 'agent':return this.select(o.agent);
    case 'start':
     if(this.started&&this.roundKey===o.match)return;
-    this.stop();this.started=true;this.roundKey=o.match;this.music(o.map);this.warm(o.agent);return this.meme('match_start');
-   case 'roast':{let n=this.count[o.agent]||0;this.count[o.agent]=(n+1)%3;return this.line('vo_roast_'+o.agent+'_'+(n+1))}
+    this.stop();this.started=true;this.roundKey=o.match;this.music(o.map);this.warm(o.agent);return this.meme('encouragement');
    case 'hit':{
-    if(this.fxOff||this.pendingHit||this.now()-this.lastHitAt<1800)return;
+    if(this.fxOff||this.now()-this.lastHitAt<1800)return;
     this.sfx(o.kind||'medium');
-    if(!this.available(4))return;
-    const nextHit=(this.count.hit||0)%4+1;
-    if(!this.decoded.has('hit_'+nextHit)){this.load('hit_'+nextHit);return}
-    this.count.hit=nextHit;
-    this.pendingHit=true;
-    const token=this.voiceToken;
-    const started=this.meme('hit_'+this.count.hit);
-    if(started?.finally)started.finally(()=>{if(token===this.voiceToken)this.pendingHit=false});
-    return started
+    if(this.clips.length||this.reserved)return;
+    this.count.hit=(this.count.hit||0)%3+1;
+    this.lastHitAt=this.now();return this.play('hit_'+this.count.hit,'meme',false,null,2)
    }
-   case 'jumpRed':this.sfx('camera');this.sfx('whistle');return this.line('vo_challan_roast');
-   case 'copEscape':
-    if(this.lastClip!=='random event'&&this.lastClip!=='cop_escape')return this.meme('cop_escape');
-    return;
-   case 'suitcase':if(++this.suitcaseCounter%2===0){this.resetQuiet();return this.meme('coin_streak')}return;
+   case 'critical':return this.meme('gameover_wipe');
+   case 'carDeath':return this.meme('hit_4');
+   case 'jumpRed':this.sfx('camera');this.sfx('whistle');return this.meme('cop_chase');
+   case 'caught':return this.line(this.challans++%2?'vo_challan_roast':'challan_fine');
+   case 'suitcase':if(++this.suitcaseCounter%2===0)return this.meme('coin_streak');return;
    case 'cow':{
-    const sight=++this.cowSightingCount;
-    if(sight===2||!this.available(3)||sight>2&&Math.random()>=.5)return;
-    return this.play('vo_cow_roast','cow')
+    const n=++this.cowSightingCount,t=this.ctx?.currentTime||0;
+    if(!this.available(3))return;
+    if(n<=2){if(t>=this.cowAfter)return this.meme('cow_enter');return}
+    if(t>=this.cowRoastAfter&&Math.random()<.4)return this.meme('vo_cow_roast');
+    return
    }
-   case 'clap':return this.sfx('cow_clap');
+   case 'clap':if(!this.reserved&&!this.clips.some(o=>o.tier<3))return this.sfx('cow_clap');return;
    case 'chotu':this.sfx('bell');return this.meme('chotu_stunt');
-   case 'chai_order':this.cancel('tea');this.sfx('pour');return this.line(k);
-   case 'vo_chudail':this.sfx('ghost');return this.line(k);
-   case 'pothole':this.sfx('crack');return ++this.potholeHitCount%2?this.line('vo_pothole_roast'):this.meme('match_start');
-   case 'roadWarning':return this.line('vo_rasta_roast');
+   case 'chai_order':this.teaBoost=true;this.sfx('pour');return this.line(k);
+   case 'vo_chudail':
+    this.sfx('ghost');if(!this.available(1))return;
+    this.ghost={passed:false,finished:false};return this.line(k);
+   case 'ghostPass':if(this.ghost){this.ghost.passed=true;this.afterGhost()}return;
+   case 'vo_halku':return this.line(k);
+   case 'pothole':this.sfx('crack');return this.meme(++this.potholeHitCount%2?(this.potholeHitCount%4===1?'pothole_hit':'vo_pothole_roast'):'match_start');
+   case 'roadWarning':return this.line(Math.random()<.5?'vo_rasta_roast':'stolen_warn');
    case 'sharma':return this.line('vo_sharma');
    case 'energyLow':return this.meme('tired');
-   case 'missChai':return;
-   case 'teaStall':return this.cancel('tea');
-   case 'nearMiss':case 'chaiHit':if(this.now()-this.lastNear<10000)return;this.lastNear=this.now();return this.meme('near_miss');
-   case 'myUltimate':case 'rivalUltimate':return;
+   case 'nearMiss':if(this.now()-this.lastNear<10000)return;this.lastNear=this.now();return this.meme('near_miss');
+   case 'myUltimate':if(++this.ultimateUseCount%2===0)return this.meme('ko_laugh');return;
    case 'roadDrift':return this.sfx('green');
-   case 'roadFall':return;
-   case 'beatLight':this.sfx('green');return this.meme('signal_dash');
+   case 'beatLight':return this.sfx('green')
   }
-  if(k.startsWith('vo_'))return this.line(k);
-  const clip=rules[k];if(clip)return this.meme(clip)
  }
 
  dispose(){
