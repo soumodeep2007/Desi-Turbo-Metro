@@ -405,6 +405,36 @@ body:not(.touch) #hud{font-size:clamp(12px,1.07vw,18px);font-variant-numeric:tab
  .touch #controls #tilt:after{content:"Controls";font-size:8px}
 }
 
+.endStats,.endActions,.endButtons{display:contents}
+/* Compact only the mobile landscape result card. Keep both actions on screen. */
+@media (orientation:landscape) {
+ #modal.phoneResults{padding-block:max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+ #modal.phoneResults .dialog{width:min(100%,810px);padding:clamp(8px,2.8dvh,20px) clamp(10px,2vw,22px);max-height:calc(100dvh - max(5px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)))}
+ .phoneResults #over{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);gap:clamp(14px,3vw,28px);align-items:center;line-height:1.2}
+ .phoneResults #over>div{min-width:0}
+ .phoneResults .endStats,.phoneResults .endActions{display:flex;flex-direction:column;align-items:stretch;gap:clamp(4px,1.6dvh,10px)}
+ .phoneResults #over .tag{font-size:clamp(8px,1.23vw,11px);letter-spacing:.04em}
+ .phoneResults #over h2{font-size:clamp(22px,8dvh,46px);margin:0;line-height:1.02;text-wrap:balance}
+ .phoneResults #place{font-size:clamp(15px,5dvh,27px)}
+ .phoneResults #results{margin:2px 0;font-size:clamp(8px,1.3vw,11px);letter-spacing:.02em}
+ .phoneResults #results b{font-size:clamp(16px,5.45dvh,27px);margin-top:2px}
+ .phoneResults #standings{font-size:clamp(10px,3.2dvh,15px);width:100%;line-height:1.36}
+ .phoneResults #standings>div{padding:1px 0;white-space:pre-wrap}
+ .phoneResults #license,.phoneResults #twist,.phoneResults #lossGag:not([hidden]){margin:0;padding:clamp(4px,1.5dvh,10px) 8px;font-size:clamp(10px,3.45dvh,15px);line-height:1.2;transform:none;letter-spacing:0}
+ .phoneResults #license b{letter-spacing:.06em}
+ .phoneResults #verdict,.phoneResults #rpResult,.phoneResults #prize{font-size:clamp(10px,3.1dvh,14px);line-height:1.22;letter-spacing:.02em;margin:0;text-wrap:balance}
+ .phoneResults .endButtons{display:flex;gap:9px;align-items:center;margin:2px 0 4px}
+ .phoneResults #over #again,.phoneResults #over #back{position:static;margin:0;min-height:clamp(36px,11dvh,50px);padding:5px 6px;line-height:1.04}
+ .phoneResults #over #again{flex:1;font-size:clamp(14px,4.5dvh,23px);letter-spacing:.02em}
+ .phoneResults #over #back{font-size:clamp(10px,3dvh,14px);max-width:32%}
+}
+@media (orientation:landscape) and (max-height:340px){
+ .phoneResults .endStats,.phoneResults .endActions{gap:3px}
+ .phoneResults #over .tag{font-size:8px}
+ .phoneResults #standings>div{padding:0}
+ .phoneResults #over #again,.phoneResults #over #back{min-height:34px}
+}
+
 </style></head>
 <body>
 <canvas id="view" aria-label="Desi Turbo 3D city"></canvas>
@@ -610,7 +640,7 @@ function stepEnergy(a,dt){
  if(a.bot||!a.hp||a.foot||a.wakeBy||abs(a.v)<2)return;
  a.awakeDrive+=dt;
  if(a.awakeDrive>=a.awakeLimit){
-  a.wakeBy=sim.t+12;
+  a.wakeBy=sim.t+12;event('energyLow',a);
   a.served=0
  }
 }
@@ -1269,9 +1299,22 @@ function crossing(a,x,z){
  }
 }
 
+// Session-only match progression. The host sends its rolled state to every client.
+let matchNumber=0;
+try{matchNumber=nonneg(Number(sessionStorage.getItem('metro.matchNumber')))}catch{}
+function recordMatch(){
+ matchNumber++;
+ try{sessionStorage.setItem('metro.matchNumber',String(matchNumber))}catch{}
+}
 function makeEvents(state){
- state.peds=['cow','chotu','ghost','halku'].map((kind,i)=>({kind,s:[96,257,lengthM*.56,lengthM*.81][i]+(Math.random()-.5)*(i?60:24),active:i<2||Math.random()<.45,dir:Math.random()<.5?-1:1,start:-1,hop:-1,award:0,seen:0,near:0,d:0}));
- state.gapAt=Math.random()<.21?15+Math.random()*17:-1;state.gap=null;state.seq=0;return state
+ const round=state.matchNumber=matchNumber+1;
+ const ghost=Math.random()<.5,halku=Math.random()<.5;
+ const enabled=[true,true,ghost,halku];
+ state.peds=['cow','chotu','ghost','halku'].map((kind,i)=>({kind,s:[96,257,lengthM*.56,lengthM*.81][i]+(Math.random()-.5)*(i?60:24),active:enabled[i],dir:Math.random()<.5?-1:1,start:-1,hop:-1,award:0,seen:0,near:0,d:0}));
+ const [, ,g,h]=state.peds;
+ if(ghost&&halku&&abs(delta(g.s,h.s))<120)h.s=mod(g.s+lengthM/2);
+ const reveal=round===2||(round>2&&Math.random()<.45);
+ state.gapAt=reveal?15+Math.random()*17:-1;state.gap=null;state.seq=0;return state
 }
 function animateTraffic(dt){
  let human=sim.a.find(a=>a.hp&&!a.bot&&!a.foot);
@@ -1772,7 +1815,9 @@ function networkFrame(now){
 
 const news=Array.from({length:16},(_,i)=>drivers[i%4]+' — '+banter[i%4][Math.floor(i/4)]).join('  ◆  ')+'  ◆  ';
 $('ticker').textContent=news+news;$('hostface').innerHTML=cardFace(0);
-function showDialog(id){$('modal').hidden=!id;for(let i of ['lobby','break','over'])$(i).hidden=i!==id}
+function showDialog(id){
+ $('modal').classList.toggle('phoneResults',mobile&&id==='over');
+ $('modal').hidden=!id;for(let i of ['lobby','break','over'])$(i).hidden=i!==id}
 function selectors(){
  for(let id of ['cities','travel','drivers']){let d=id==='drivers',arr=d?drivers:cities;
  $(id).innerHTML=arr.map((s,i)=>'<button type="button" aria-label="'+s+'">'+(d?cardFace(i):skyline(i,id+i))+'<span>'+s+'</span></button>').join('');
@@ -1813,7 +1858,7 @@ function startRound(){if(world.city!==city){buildWorld()}
  if(sim?.free)bankTrip();
  sim=fresh(roster,mode===3);if(hosting)sendAll({start:sim,serial,city});enterRound();
 }
-function enterRound(){clearEnergy();hideTiltHint();behind.clear();previousCombo=driftClock=passClock=0;mapTime=-1;idleAt=null;liveFeed.reset();prevFoot=false;clearTimeout(finale);seenSeq=0;signalTone='';climax=false;lastSlow=-1;roastAt=16;cue('start',{match:sim,agent:drivers[sim.a[me].d].toLowerCase(),map:['delhi','mumbai','kolkata'][city]});$('ticker').textContent=news+news;
+function enterRound(){recordMatch();clearEnergy();hideTiltHint();behind.clear();previousCombo=driftClock=passClock=0;mapTime=-1;idleAt=null;liveFeed.reset();prevFoot=false;clearTimeout(finale);seenSeq=0;signalTone='';climax=false;lastSlow=-1;roastAt=16;cue('start',{match:sim,agent:drivers[sim.a[me].d].toLowerCase(),map:['delhi','mumbai','kolkata'][city]});$('ticker').textContent=news+news;
  if(preview){freeObject(preview.root);preview=null}
  clearActors();if(city!==world.city){buildWorld();world.city=city}
  unlock();paidFine=fineCarry=0;roundTrack=leagueForRound();focusReward=null;phase='play';paused=false;showDialog('');$('garage').hidden=true;$('hud').hidden=false;$('pause').hidden=false;
@@ -2022,7 +2067,7 @@ let stage=1,showcase=null,joy=0,sens=1,low=mobile,pad=mobile,signalTone='',lastS
 function pulse(c){$('vignette').animate([{background:c},{background:'transparent'}],{duration:520})}
 function trigger(k,id,x,z,n,other,close){
  if(id!==me){if(k==='boom'&&close)cue('rivalUltimate');return}
- let a=sim.a[me],name=({boom:'myUltimate',ko:'knockout',pick:'boost',dash:'beatLight',escape:'copEscape',bust:'copEscape',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',miss:'missChai',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
+ let a=sim.a[me],name=({boom:'myUltimate',ko:'knockout',pick:'boost',dash:'beatLight',escape:'copEscape',bust:'copEscape',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',energyLow:'energyLow',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
  liveFeed.event(k);
  if(name)cue(name,{time:sim.t});
  if(['dash','close','stunt','dodge','saved','secret'].includes(k))mixDesk.comment(sim.t);
@@ -2396,7 +2441,7 @@ function frame(now){
  if(hosting&&now>=nextSend){sendAll({state:sim,serial});nextSend=now+48}
  }
  }
- if(phase==='play'&&!paused)liveFeed.tick();
+ if(phase==='play'&&!paused){liveFeed.tick();if(sim.a[me].hp)mixDesk.randomTick(sim.t,!!sim.a[me].cop)}
  if(phase==='play'&&!paused&&sim.a[me].hp&&!sim.a[me].foot){
  const a=sim.a[me];commentary(a,dt);mixDesk.drive(drivers[a.d].toLowerCase(),abs(a.v)/(a.dash>0?54:a.drift?49:topSpeed[a.ride]),a.drift||a.dash>0,!!profile.classic,!!((keys&16)||turbo||Object.values(touchKeys).includes(16)))
  }else if(mixDesk.motorKey)mixDesk.stopEngine();
@@ -2409,7 +2454,19 @@ addEventListener('orientationchange',()=>{resetInputs();recenter();requestAnimat
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Graphics paused. Waiting for your browser.')});
 $('view').addEventListener('webglcontextrestored',()=>{resize();toast('Graphics restored')});
 setupTilt();selectors();controls();setupWorkshop();buildWorld();world.city=city;makePreview();refresh();setupMenu();
- $('license').insertAdjacentHTML('beforebegin','<div hidden id="lossGag"></div>');mobileIntro();resize();requestAnimationFrame(frame)
+ $('license').insertAdjacentHTML('beforebegin','<div hidden id="lossGag"></div>');if(mobile){
+ const parent=$('over');
+ function bundle(name,nodes,target){
+  const group=document.createElement('div');group.className=name;
+
+  for(const el of nodes)group.append(el);
+  target.append(group);return group
+ }
+ bundle('endStats',[parent.querySelector('.tag'),parent.querySelector('h2'),$('twist'),$('place'),$('results'),$('standings')],parent);
+ const right=bundle('endActions',[$('lossGag'),$('license'),$('verdict'),$('rpResult'),$('prize')],parent);
+ bundle('endButtons',[$('again'),$('back')],right)
+}
+mobileIntro();resize();requestAnimationFrame(frame)
 
 })();
 </script></body></html>

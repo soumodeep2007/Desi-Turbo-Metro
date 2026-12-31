@@ -117,11 +117,13 @@ function synth(k){
 class AudioManager{
  constructor({base='./sounds/',embedded=null,context=null,onCaption=()=>{},onStatus=()=>{},clock=()=>performance.now()}={}){
   this.base=base.replace(/\/?$/,'/');this.embedded=embedded;this.ownsContext=!context;this.ctx=context;this.caption=onCaption;this.report=onStatus;this.now=clock;
-  this.cache=new Map();this.buffers=new Map();this.channel={};this.nodes=new Set();this.jobs=new Map();this.seq={};this.clips=[];this.decoded=new Map();this.serial=this.latest=0;this.roasts=['slarry','ackno','mythu','sleet'].flatMap(agent=>[1,2,3].map(i=>'vo_roast_'+agent+'_'+i));this.previewId=0;this.motorKey='';this.lastNear=-Infinity;this.started=false;
+  this.cache=new Map();this.buffers=new Map();this.channel={};this.nodes=new Set();this.jobs=new Map();this.seq={};this.clips=[];this.decoded=new Map();this.roasts=['slarry','ackno','mythu','sleet'].flatMap(agent=>[1,2,3].map(i=>'vo_roast_'+agent+'_'+i));this.previewId=0;this.motorKey='';this.lastNear=-Infinity;this.started=false;
   this.musicOff=this.fxOff=false;this.musicLevel=.47;this.musicToken=this.voiceToken=this.epoch=0;this.map='mumbai';this.reset()
  }
  reset(){
   for(const id of this.jobs.values())clearTimeout(id);this.jobs.clear();
+  this.lastHitAt=-Infinity;this.pendingHit=false;
+  this.randomCount=0;this.lastRandom=-Infinity;this.chaseUsed=false;this.randomDue=5+Math.random()*6;
   this.count={};this.suitcaseCounter=0;this.cowSightingCount=0;this.potholeHitCount=0;this.boostSoundActive=false;this.lastBoost=-Infinity;this.revNode=null;this.wildCount=0;this.roastDeck=[];this.nextRoast=0;this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
  }
  cancel(key){clearTimeout(this.jobs.get(key));this.jobs.delete(key)}
@@ -134,8 +136,8 @@ class AudioManager{
    comp.threshold.value=-10;comp.knee.value=7;comp.ratio.value=14;comp.attack.value=.002;comp.release.value=.18;
    const ceiling=c.createWaveShaper();ceiling.curve=Float32Array.from({length:2049},(_,i)=>.87*tanh(1.22*(i/1024-1)));
    master.connect(comp).connect(ceiling).connect(c.destination);
-   for(let [k,v] of Object.entries({music:this.musicLevel,sfx:.75,meme:1,voice:1,engine:1,cow:1})){
-    const g=this.channel[k]=c.createGain();g.gain.value=(k==='music'?this.musicOff:this.fxOff)?0:v;g.connect(k==='voice'||k==='cow'?c.destination:master)
+   for(let [k,v] of Object.entries({music:this.musicLevel,sfx:.75,meme:1,voice:1,engine:1,cow:1,roast:1})){
+    const g=this.channel[k]=c.createGain();g.gain.value=(k==='music'?this.musicOff:this.fxOff)?0:v;g.connect(['voice','cow','roast'].includes(k)?c.destination:master)
    }
    this.duck=c.createGain();this.duck.connect(this.channel.music);
    this.resume=()=>{if(!document.hidden&&c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})};
@@ -153,7 +155,7 @@ class AudioManager{
  gain(node,v,time=.025){if(node){let t=this.ctx.currentTime;node.gain.cancelScheduledValues(t);node.gain.setTargetAtTime(v,t,time)}}
  muteMusic(flag=true){this.musicOff=!!flag;this.gain(this.channel.music,flag?0:this.musicLevel)}
  async load(key){
-  if(!/^[a-z0-9_]+(?:\.m4a)?$/.test(key))return null;
+  if(key!=='random event'&&!/^[a-z0-9_]+(?:\.m4a)?$/.test(key))return null;
   const file=key.endsWith('.m4a')?key:key+'.mp3';
   if(!this.cache.has(file)){
    const task=(async()=>{
@@ -163,7 +165,7 @@ class AudioManager{
      bytes=Uint8Array.from(atob(this.embedded[file]),c=>c.charCodeAt(0)).buffer
     }else{
      const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),key.startsWith('bgm')?12000:8500);
-     try{const r=await fetch(this.base+file,{signal:abort.signal});if(!r.ok)return null;bytes=await r.arrayBuffer()}finally{clearTimeout(timer)}
+     try{const r=await fetch(this.base+encodeURIComponent(file),{signal:abort.signal});if(!r.ok)return null;bytes=await r.arrayBuffer()}finally{clearTimeout(timer)}
     }
     let buf=await new Promise((resolve,reject)=>this.ctx.decodeAudioData(bytes,resolve,reject));
     let sum=0,pk=0;for(let i=0;i<buf.numberOfChannels;i++){
@@ -186,17 +188,17 @@ class AudioManager{
   }
   return this.buffers.get(k)
  }
- source(data,bus,loop=false,limit=Infinity){
+ source(data,bus,loop=false,limit=Infinity,naturalEnd=false){
   const c=this.ctx,n=c.createBufferSource(),g=c.createGain(),t=c.currentTime,vol=data.volume;
   n.buffer=data.buf;n.loop=loop;n.connect(g).connect(bus==='music'?this.duck:this.channel[bus]);
-  const obj={n,g,vol,t,bus};if(bus==='cow')g.gain.value=1;else{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(bus==='music'?.08:.004))}
+  const obj={n,g,vol,t,bus};if(bus==='cow'||bus==='roast')g.gain.value=1;else{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(bus==='music'?.08:.004))}
   const duration=min(limit,loop?Infinity:data.buf.duration);obj.ends=t+duration;
-  if(bus!=='cow'&&isFinite(duration)){g.gain.setValueAtTime(vol,t+max(.006,duration-min(.15,duration*.12)));g.gain.linearRampToValueAtTime(0,t+duration)}
+  if(!naturalEnd&&bus!=='cow'&&bus!=='roast'&&isFinite(duration)){g.gain.setValueAtTime(vol,t+max(.006,duration-min(.15,duration*.12)));g.gain.linearRampToValueAtTime(0,t+duration)}
   n.onended=()=>{n.disconnect();g.disconnect();this.ended(obj)};this.nodes.add(obj);
   n.start(t);if(isFinite(limit))n.stop(t+duration);return obj
  }
  fade(o,seconds){
-  if(!o||o.done||o.bus==='cow')return;
+  if(!o||o.done||o.bus==='cow'||o.bus==='roast')return;
   o.done=true;const t=this.ctx.currentTime,g=o.g.gain;
   if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t)}
   seconds=max(.002,min(seconds,o.ends-t));g.linearRampToValueAtTime(0,t+seconds);try{o.n.stop(t+seconds+.002)}catch{}
@@ -220,12 +222,17 @@ class AudioManager{
  muteSFX(flag=true){
   this.fxOff=!!flag;
   if(flag){this.stopEngine();this.flush(false)}
-  this.gain(this.channel.cow,flag?0:1,.003);this.gain(this.channel.sfx,flag?0:.75);this.updateDuck()
+  this.gain(this.channel.sfx,flag?0:.75);this.updateDuck()
  }
  updateDuck(){
-  const active=this.clips.length>0;
-  this.gain(this.channel.voice,this.fxOff?0:1,.01);
-  this.gain(this.channel.meme,this.fxOff?0:1,.05);
+  const active=this.clips.length>0,roasting=this.clips.some(o=>o.bus==='roast');
+  // All event voices continue playing. Release the duck only after the last roast ends.
+  const target=this.fxOff?0:roasting?.15:1;
+  if(this.voiceGain!==target){
+   this.voiceGain=target;
+   for(const k of ['meme','voice','cow'])this.gain(this.channel[k],target,roasting?.026:.105)
+  }
+  if(this.channel.roast)this.channel.roast.gain.value=this.fxOff?0:1;
   this.gain(this.duck,active?.35:1,active?.045:.26);
   this.gain(this.channel.engine,this.fxOff?0:active?.35:1,active?.045:.24)
  }
@@ -239,10 +246,15 @@ class AudioManager{
  }
  flush(all=true){
   W.speechSynthesis?.cancel();
-  this.voiceToken++;this.previewId++;this.latest=this.serial;
-  for(const o of [...this.nodes])if(o.bus!=='cow'&&(all||o.bus!=='music'))this.cut(o);
+  this.voiceToken++;this.previewId++;this.pendingHit=false;
+  for(const o of [...this.nodes])if(all||o.bus!=='music')this.cut(o);
   this.captionOwner=this.preview=null;this.clips=[];this.caption('');
   if(all){this.reset();this.musicToken++;this.song=this.motor=null;this.motorKey='';}
+  // Release even a partially applied duck before starting the result audio.
+  this.voiceGain=this.fxOff?0:1;
+  for(const k of ['meme','voice','cow'])if(this.channel[k]){
+   const g=this.channel[k].gain;g.cancelScheduledValues(0);g.value=this.voiceGain
+  }
   this.updateDuck()
  }
  stop(){this.flush()}
@@ -255,7 +267,7 @@ class AudioManager{
   if(agent){this.load('engine_'+agent);this.load('rev_'+agent)}
   if(this.warmed)return;
   this.warmed=true;
-  for(const key of ['select_ackno','select_slarry','select_mythu','select_sleet','match_start','sfx_crack','vo_pothole_roast','vo_halku','sfx_chudail_sting','vo_chudail','vo_challan_roast','sfx_camera','sfx_cop_whistle','coin_streak','cow_enter','vo_cow_roast','signal_dash','cow_clap'])this.load(key);
+  for(const key of ['select_ackno','select_slarry','select_mythu','select_sleet','match_start','sfx_crack','vo_pothole_roast','vo_halku','sfx_chudail_sting','vo_chudail','vo_challan_roast','sfx_camera','sfx_cop_whistle','coin_streak','tired','random event','vo_cow_roast','signal_dash','cow_clap'])this.load(key);
   const rest=['hit_1','hit_2','hit_3','hit_4','chotu_stunt','sfx_chotu_bell','sfx_chai_pour','chai_order','stolen_warn','vo_rasta_roast','ko_laugh','near_miss','chai_boost','slow_roast','gameover_wipe','vo_bribe','vo_sharma','loss_streak_what',...this.roasts];
   // Stagger background decodes on phones. Gameplay loads can always start immediately.
   const preload=async()=>{for(const k of rest){if(this.disposed)return;await this.load(k);await new Promise(r=>setTimeout(r,48))}};
@@ -311,15 +323,27 @@ class AudioManager{
  }
  play(key,bus='meme',wait=false,previewId=null,pair=false){
   if(this.fxOff)return;
-  const token=this.voiceToken,order=++this.serial;
+  const token=this.voiceToken;
+  if(this.roasts.includes(key))bus='roast';
+  if(key==='vo_cow_roast')bus='cow';
   const start=d=>{
-   if(!d||token!==this.voiceToken||this.fxOff||(!pair&&order<this.latest)||previewId!==null&&previewId!==this.previewId)return;
-   if(!pair)this.latest=max(this.latest,order);
-   if(this.clips.length>=2){let o=this.clips[0];this.cut(o);this.ended(o)}
-   if(!pair)for(const o of this.clips)this.fade(o,1.2);
-   const o=this.source(pair&&bus==='voice'&&this.clips.length?{...d,volume:d.volume*.72}:d,bus);o.key=key;this.clips.push(o);this.lastClip=key;
+   if(!d||token!==this.voiceToken||this.fxOff||previewId!==null&&previewId!==this.previewId)return;
+   // This pack uses the same recording for hit 3 and 4. Use only the horn
+   // pickup in slot 3. A distinct replacement can play at full length.
+   let limit=Infinity;
+   if(key==='hit_3'){
+    const other=this.decoded.get('hit_4')?.buf;
+    if(!other)limit=.265;
+    else if(other.length===d.buf.length&&other.sampleRate===d.buf.sampleRate){
+     const a=d.buf.getChannelData(0),b=other.getChannelData(0);
+     let same=true;for(let j=0;j<a.length;j+=128)if(a[j]!==b[j]){same=false;break}
+     if(same)limit=.265
+    }
+   }
+   const o=this.source(d,bus,false,limit,key==='tired');o.key=key;this.clips.push(o);this.lastClip=key;
+   if(/^hit_[1-4]$/.test(key)){this.lastHitAt=this.now();this.pendingHit=false}
    if(previewId!==null)this.preview=o;
-   if(bus==='voice'){
+   if(bus==='voice'||bus==='roast'){
     let label=lines[key.replace(/_[123]$/,'')];
     if(Array.isArray(label))label=label[Number(key.slice(-1))-1];
     if(label){this.captionOwner=o;this.caption(label,key)}
@@ -342,19 +366,20 @@ class AudioManager{
   const key=pool[Math.floor(Math.random()*pool.length)];
   this.lastWild=key;this.wildCount++;this.resetQuiet();return this.meme(key)
  }
- cowDialogue(){
-  if(this.fxOff)return;
-  const key='vo_cow_roast';
-  const start=d=>{
-   if(!d||this.fxOff||this.disposed)return;
-   // Independent of the two-clip pool, the engine and the compressor.
-   const o=this.source(d,'cow');o.key=key;this.report(key+'.mp3')
-  };
-  if(this.decoded.has(key))return start(this.decoded.get(key));
-  return this.ready().then(ok=>ok&&this.load(key)).then(start)
+ // Use the simulation clock so pause, tab suspension and lag cannot stack timers.
+ randomTick(time,chase){
+  if(!this.started||this.fxOff||this.randomCount>=2)return;
+  if(chase&&!this.chaseUsed){
+   this.chaseUsed=true;
+   this.randomDue=Math.min(this.randomDue,time+.7+Math.random()*1.8)
+  }
+  if(time<this.randomDue||time-this.lastRandom<6)return;
+  this.randomCount++;this.lastRandom=time;
+  this.randomDue=time+10+Math.random()*12;this.chaseUsed=!!chase;
+  this.resetQuiet();return this.meme('random event')
  }
  comment(time){
-  if(!this.started||this.fxOff||time<this.nextRoast||this.clips.length>=2||this.clips.some(o=>o.bus==='voice'))return;
+  if(!this.started||this.fxOff||time<this.nextRoast||this.clips.some(o=>o.bus==='roast'))return;
   if(!this.roastDeck.length)this.roastDeck=this.roasts.slice();
   const options=this.roastDeck.filter(k=>k!==this.lastRoast&&this.decoded.has(k));
   if(!options.length)return;
@@ -419,12 +444,24 @@ class AudioManager{
     if(this.started&&this.roundKey===o.match)return;
     this.stop();this.started=true;this.roundKey=o.match;this.music(o.map);this.warm(o.agent);return this.meme('match_start');
    case 'roast':{let n=this.count[o.agent]||0;this.count[o.agent]=(n+1)%3;return this.line('vo_roast_'+o.agent+'_'+(n+1))}
-   case 'hit':this.sfx(o.kind||'medium');this.count.hit=(this.count.hit||0)%4+1;return this.meme('hit_'+this.count.hit);
+   case 'hit':{
+    if(this.fxOff||this.pendingHit||this.now()-this.lastHitAt<1800)return;
+    this.sfx(o.kind||'medium');
+    this.count.hit=(this.count.hit||0)%4+1;
+    this.pendingHit=true;
+    const token=this.voiceToken;
+    const started=this.meme('hit_'+this.count.hit);
+    if(started?.finally)started.finally(()=>{if(token===this.voiceToken)this.pendingHit=false});
+    return started
+   }
    case 'jumpRed':this.sfx('camera');this.sfx('whistle');return this.line('vo_challan_roast');
-   case 'copEscape':return this.meme('cop_escape');
+   case 'copEscape':
+    // cop_escape and random event have identical samples in this package.
+    if(o.time-this.lastRandom<6||this.randomDue-o.time<5&&this.randomCount<2)return;
+    this.lastRandom=o.time;return this.meme('cop_escape');
    case 'suitcase':if(++this.suitcaseCounter%2===0){this.resetQuiet();return this.meme('coin_streak')}return;
    case 'cow':
-    if(++this.cowSightingCount%2===0){this.resetQuiet();return this.cowDialogue()}
+    if(++this.cowSightingCount%2===0){this.resetQuiet();return this.play('vo_cow_roast','cow')}
     return;
    case 'clap':return;
    case 'chotu':this.sfx('bell');return this.meme('chotu_stunt');
@@ -433,7 +470,8 @@ class AudioManager{
    case 'pothole':this.sfx('crack');return ++this.potholeHitCount%2?this.line('vo_pothole_roast'):this.meme('match_start');
    case 'roadWarning':return this.line('vo_rasta_roast');
    case 'sharma':return this.line('vo_sharma');
-   case 'missChai':return this.meme('tired');
+   case 'energyLow':return this.meme('tired');
+   case 'missChai':return;
    case 'teaStall':return this.cancel('tea');
    case 'nearMiss':case 'chaiHit':if(this.now()-this.lastNear<10000)return;this.lastNear=this.now();return this.meme('near_miss');
    case 'myUltimate':case 'rivalUltimate':return;
