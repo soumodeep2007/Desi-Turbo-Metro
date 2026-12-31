@@ -123,8 +123,8 @@ class AudioManager{
  reset(){
   for(const id of this.jobs.values())clearTimeout(id);this.jobs.clear();
   this.lastHitAt=-Infinity;this.pendingHit=false;
-  this.randomCount=0;this.lastRandom=-Infinity;this.chaseUsed=false;this.randomDue=5+Math.random()*6;
-  this.count={};this.suitcaseCounter=0;this.cowSightingCount=0;this.potholeHitCount=0;this.boostSoundActive=false;this.lastBoost=-Infinity;this.revNode=null;this.wildCount=0;this.roastDeck=[];this.nextRoast=0;this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
+  this.silentSince=-Infinity;this.cowAfter=0;this.reserved=null;
+  this.count={};this.suitcaseCounter=0;this.cowSightingCount=0;this.potholeHitCount=0;this.boostSoundActive=false;this.lastBoost=-Infinity;this.revNode=null;this.wildCount=0;this.roastDeck=[];this.nextRoast=(this.ctx?.currentTime||0)+12+Math.random()*3;this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
  }
  cancel(key){clearTimeout(this.jobs.get(key));this.jobs.delete(key)}
  later(key,ms,fn){this.cancel(key);this.jobs.set(key,setTimeout(()=>{this.jobs.delete(key);fn()},ms))}
@@ -188,20 +188,20 @@ class AudioManager{
   }
   return this.buffers.get(k)
  }
- source(data,bus,loop=false,limit=Infinity,naturalEnd=false){
-  const c=this.ctx,n=c.createBufferSource(),g=c.createGain(),t=c.currentTime,vol=data.volume;
+ source(data,bus,loop=false,limit=Infinity,naturalEnd=false,at=0){
+  const c=this.ctx,n=c.createBufferSource(),g=c.createGain(),t=max(c.currentTime,at),vol=data.volume;
   n.buffer=data.buf;n.loop=loop;n.connect(g).connect(bus==='music'?this.duck:this.channel[bus]);
-  const obj={n,g,vol,t,bus};if(bus==='cow'||bus==='roast')g.gain.value=1;else{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(bus==='music'?.08:.004))}
+  const obj={n,g,vol,t,bus};if(bus==='cow'||bus==='roast'||bus==='voice'&&naturalEnd)g.gain.value=1;else{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(bus==='music'?.08:.004))}
   const duration=min(limit,loop?Infinity:data.buf.duration);obj.ends=t+duration;
   if(!naturalEnd&&bus!=='cow'&&bus!=='roast'&&isFinite(duration)){g.gain.setValueAtTime(vol,t+max(.006,duration-min(.15,duration*.12)));g.gain.linearRampToValueAtTime(0,t+duration)}
   n.onended=()=>{n.disconnect();g.disconnect();this.ended(obj)};this.nodes.add(obj);
   n.start(t);if(isFinite(limit))n.stop(t+duration);return obj
  }
  fade(o,seconds){
-  if(!o||o.done||o.bus==='cow'||o.bus==='roast')return;
+  if(!o||o.done||o.tier===1)return;
   o.done=true;const t=this.ctx.currentTime,g=o.g.gain;
   if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t)}
-  seconds=max(.002,min(seconds,o.ends-t));g.linearRampToValueAtTime(0,t+seconds);try{o.n.stop(t+seconds+.002)}catch{}
+  seconds=max(.002,min(seconds,o.ends-t));g.linearRampToValueAtTime(0,t+seconds);try{o.n.stop(t+seconds)}catch{}return t+seconds
  }
  async music(key='race'){
   const id=++this.musicToken;if(!await this.ready())return;if(id!==this.musicToken)return;
@@ -218,21 +218,15 @@ class AudioManager{
 
   this.report('Music · '+label);return label
  }
-// Three independent tiers. Epoch checks fence all fetch/decode continuations.
+// One speech slot. Only the music and engine buses duck during speech.
  muteSFX(flag=true){
   this.fxOff=!!flag;
   if(flag){this.stopEngine();this.flush(false)}
   this.gain(this.channel.sfx,flag?0:.75);this.updateDuck()
  }
  updateDuck(){
-  const active=this.clips.length>0,roasting=this.clips.some(o=>o.bus==='roast');
-  // All event voices continue playing. Release the duck only after the last roast ends.
-  const target=this.fxOff?0:roasting?.15:1;
-  if(this.voiceGain!==target){
-   this.voiceGain=target;
-   for(const k of ['meme','voice','cow'])this.gain(this.channel[k],target,roasting?.026:.105)
-  }
-  if(this.channel.roast)this.channel.roast.gain.value=this.fxOff?0:1;
+  const active=this.clips.length>0;
+  for(const k of ['voice','meme','cow','roast'])if(this.channel[k])this.channel[k].gain.value=this.fxOff?0:1;
   this.gain(this.duck,active?.35:1,active?.045:.26);
   this.gain(this.channel.engine,this.fxOff?0:active?.35:1,active?.045:.24)
  }
@@ -250,11 +244,7 @@ class AudioManager{
   for(const o of [...this.nodes])if(all||o.bus!=='music')this.cut(o);
   this.captionOwner=this.preview=null;this.clips=[];this.caption('');
   if(all){this.reset();this.musicToken++;this.song=this.motor=null;this.motorKey='';}
-  // Release even a partially applied duck before starting the result audio.
-  this.voiceGain=this.fxOff?0:1;
-  for(const k of ['meme','voice','cow'])if(this.channel[k]){
-   const g=this.channel[k].gain;g.cancelScheduledValues(0);g.value=this.voiceGain
-  }
+  this.reserved=null;
   this.updateDuck()
  }
  stop(){this.flush()}
@@ -267,8 +257,8 @@ class AudioManager{
   if(agent){this.load('engine_'+agent);this.load('rev_'+agent)}
   if(this.warmed)return;
   this.warmed=true;
-  for(const key of ['select_ackno','select_slarry','select_mythu','select_sleet','match_start','sfx_crack','vo_pothole_roast','vo_halku','sfx_chudail_sting','vo_chudail','vo_challan_roast','sfx_camera','sfx_cop_whistle','coin_streak','tired','random event','vo_cow_roast','signal_dash','cow_clap'])this.load(key);
-  const rest=['hit_1','hit_2','hit_3','hit_4','chotu_stunt','sfx_chotu_bell','sfx_chai_pour','chai_order','stolen_warn','vo_rasta_roast','ko_laugh','near_miss','chai_boost','slow_roast','gameover_wipe','vo_bribe','vo_sharma','loss_streak_what',...this.roasts];
+  for(const key of ['select_ackno','select_slarry','select_mythu','select_sleet','match_start','sfx_crack','chotu_stunt','vo_pothole_roast','vo_halku','sfx_chudail_sting','vo_chudail','vo_challan_roast','sfx_camera','sfx_cop_whistle','coin_streak','tired','random event','vo_cow_roast','signal_dash','cow_clap'])this.load(key);
+  const rest=['vo_rasta_roast','chai_order','cop_escape','pothole_hit','hit_1','hit_2','hit_3','hit_4','sfx_chotu_bell','sfx_chai_pour','stolen_warn','ko_laugh','near_miss','chai_boost','slow_roast','gameover_wipe','vo_bribe','vo_sharma','loss_streak_what',...this.roasts];
   // Stagger background decodes on phones. Gameplay loads can always start immediately.
   const preload=async()=>{for(const k of rest){if(this.disposed)return;await this.load(k);await new Promise(r=>setTimeout(r,48))}};
   setTimeout(preload,120)
@@ -291,7 +281,7 @@ class AudioManager{
  }
  sfx(k){
   if(this.fxOff)return;
-  const file=({camera:'sfx_camera',crack:'sfx_crack',bell:'sfx_chotu_bell',pour:'sfx_chai_pour',whistle:'sfx_cop_whistle',ghost:'sfx_chudail_sting'})[k]||(k.startsWith('rev_')?k:null);
+  const file=({cow_clap:'cow_clap',camera:'sfx_camera',crack:'sfx_crack',bell:'sfx_chotu_bell',pour:'sfx_chai_pour',whistle:'sfx_cop_whistle',ghost:'sfx_chudail_sting'})[k]||(k.startsWith('rev_')?k:null);
   const token=this.voiceToken;
   const play=d=>{if(token===this.voiceToken&&!this.fxOff&&(d||fxNames.includes(k)))this.source(d||this.built(k),'sfx')};
   if(!this.master){this.ready().then(ok=>{if(ok&&token===this.voiceToken)this.sfx(k)});return}
@@ -305,6 +295,10 @@ class AudioManager{
   let i=this.clips.indexOf(o);
   if(i>=0){
    this.clips.splice(i,1);
+   const now=this.ctx.currentTime;
+   this.silentSince=now;this.resetQuiet();
+   if(o.bus==='roast')this.nextRoast=now+12+Math.random()*3;
+   if(o.tier===3)this.cowAfter=now+20;
    if(o===this.captionOwner){this.captionOwner=null;this.caption('')}
    this.updateDuck()
   }
@@ -312,6 +306,7 @@ class AudioManager{
  }
  stopPreview(seconds=0){
   this.previewId++;
+  if(this.reserved?.preview)this.reserved=null;
   const o=this.preview;
   if(!o)return;
   if(seconds){this.fade(o,seconds);return}
@@ -321,13 +316,51 @@ class AudioManager{
   this.stopPreview();this.warm(agent);
   return this.play('select_'+agent,'meme',false,this.previewId)
  }
- play(key,bus='meme',wait=false,previewId=null,pair=false){
+ tier(key){
+  if(['vo_chudail','vo_halku','vo_rasta_roast','stolen_warn','stolen_fail','chai_order','gameover_wipe','loss_streak_what','second_loss','vo_bribe','vo_sharma'].includes(key))return 1;
+  if(['vo_challan_roast','challan_fine','tired','coin_streak','vo_pothole_roast','pothole_hit','match_start','chotu_stunt'].includes(key))return 2;
+  return ['cow_enter','vo_cow_roast'].includes(key)?3:4
+ }
+ available(tier,roast=false){
+  if(this.fxOff)return false;
+  const active=this.reserved||this.clips[0],now=this.ctx?.currentTime||0;
+  if(active&&(active.tier===1||tier>=3))return false;
+  if(tier===3&&now<this.cowAfter)return false;
+  if(tier===4&&(now-this.silentSince<4.5||roast&&now<this.nextRoast))return false;
+  return true
+ }
+ play(key,bus='meme',wait=false,previewId=null,override=0){
   if(this.fxOff)return;
-  const token=this.voiceToken;
-  if(this.roasts.includes(key))bus='roast';
-  if(key==='vo_cow_roast')bus='cow';
+  if(key==='cow_clap')return this.sfx(key);
+  const token=this.voiceToken,preview=previewId!==null,roast=this.roasts.includes(key);
+  const tier=override||this.tier(key);
+  if(!preview&&!this.available(tier,roast))return;
+  if(preview&&this.clips.length)return;
+  if(!this.decoded.has(key)&&tier>1&&!preview&&key!=='match_start'){
+   // Cold optional effects are primed for next time, never replayed late.
+   if(this.master)this.load(key);
+   return
+  }
+  const request=this.reserved={tier,preview};
+  let at=0;
+  const prev=this.clips[0];
+  if(prev){
+   if(tier===1){
+    at=this.fade(prev,.2)||this.ctx.currentTime;
+    if(prev.bus==='roast')this.nextRoast=at+12+Math.random()*3;
+    if(prev.tier===3)this.cowAfter=at+20;
+    this.clips.length=0;
+    if(this.captionOwner===prev){this.captionOwner=null;this.caption('')}
+   }else{this.cut(prev);this.ended(prev)}
+  }
+  if(tier===1)bus='voice';
+  if(roast)bus='roast';
+  if(tier===3)bus='cow';
   const start=d=>{
-   if(!d||token!==this.voiceToken||this.fxOff||previewId!==null&&previewId!==this.previewId)return;
+   if(request!==this.reserved)return;
+   this.reserved=null;
+   if(!d||token!==this.voiceToken||this.fxOff||preview&&previewId!==this.previewId){this.updateDuck();return}
+
    // This pack uses the same recording for hit 3 and 4. Use only the horn
    // pickup in slot 3. A distinct replacement can play at full length.
    let limit=Infinity;
@@ -340,7 +373,7 @@ class AudioManager{
      if(same)limit=.265
     }
    }
-   const o=this.source(d,bus,false,limit,key==='tired');o.key=key;this.clips.push(o);this.lastClip=key;
+   const o=this.source(tier===1?{...d,volume:1}:d,bus,false,limit,tier===1||key==='tired',at);o.tier=tier;o.key=key;this.clips.push(o);this.lastClip=key;
    if(/^hit_[1-4]$/.test(key)){this.lastHitAt=this.now();this.pendingHit=false}
    if(previewId!==null)this.preview=o;
    if(bus==='voice'||bus==='roast'){
@@ -353,40 +386,31 @@ class AudioManager{
   };
   if(this.decoded.has(key))return start(this.decoded.get(key));
   const fetchClip=()=>token===this.voiceToken?this.load(key).then(start):undefined;
-  return this.master?fetchClip():this.ready().then(ok=>ok&&fetchClip())
+  return this.master?fetchClip():this.ready().then(ok=>ok?fetchClip():start(null))
  }
  meme(k,wait=false){return this.play(k,'meme',wait)}
  line(k){return this.play(k,'voice')}
- resetQuiet(){this.quiet=11+Math.random()*4}
- driving(dt){
-  if(!this.started||this.fxOff)return;
-  if(this.wildCount>=3)return;
-  this.quiet-=dt;if(this.quiet>0)return;
-  const pool=['chai_boost','slow_roast','chotu_stunt','near_miss','ko_laugh'].filter(k=>k!==this.lastClip&&k!==this.lastWild);
-  const key=pool[Math.floor(Math.random()*pool.length)];
-  this.lastWild=key;this.wildCount++;this.resetQuiet();return this.meme(key)
+ resetQuiet(){this.quiet=14+Math.random()*4}
+ driving(dt,chase=false){
+  if(!this.started||this.fxOff||this.wildCount>=3||this.clips.length||this.reserved)return;
+  this.quiet-=dt;
+  if(this.quiet>0||!this.available(4))return;
+  this.resetQuiet();
+  const pool=['chai_boost','slow_roast','chotu_stunt','near_miss','ko_laugh','random event']
+   .filter(k=>k!==this.lastClip&&!(k==='random event'&&this.lastClip==='cop_escape')&&k!==this.lastWild&&this.decoded.has(k));
+  if(!pool.length)return;
+  const key=chase&&pool.includes('random event')&&Math.random()<.5?'random event':pool[Math.floor(Math.random()*pool.length)];
+  this.lastWild=key;this.wildCount++;
+  return this.play(key,'meme',false,null,4)
  }
- // Use the simulation clock so pause, tab suspension and lag cannot stack timers.
- randomTick(time,chase){
-  if(!this.started||this.fxOff||this.randomCount>=2)return;
-  if(chase&&!this.chaseUsed){
-   this.chaseUsed=true;
-   this.randomDue=Math.min(this.randomDue,time+.7+Math.random()*1.8)
-  }
-  if(time<this.randomDue||time-this.lastRandom<6)return;
-  this.randomCount++;this.lastRandom=time;
-  this.randomDue=time+10+Math.random()*12;this.chaseUsed=!!chase;
-  this.resetQuiet();return this.meme('random event')
- }
- comment(time){
-  if(!this.started||this.fxOff||time<this.nextRoast||this.clips.some(o=>o.bus==='roast'))return;
+ comment(){
+  if(!this.started||!this.available(4,true))return;
   if(!this.roastDeck.length)this.roastDeck=this.roasts.slice();
   const options=this.roastDeck.filter(k=>k!==this.lastRoast&&this.decoded.has(k));
   if(!options.length)return;
   const key=options[Math.floor(Math.random()*options.length)];
   this.roastDeck.splice(this.roastDeck.indexOf(key),1);this.lastRoast=key;
-  this.nextRoast=time+5.5+Math.random()*2;this.resetQuiet();
-  return this.play(key,'voice',false,null,true)
+  return this.line(key)
  }
  startRev(agent){
   const key='rev_'+agent,id=this.voiceToken,request=this.revRequest=(this.revRequest||0)+1;
@@ -428,7 +452,7 @@ class AudioManager{
  }
  async ending(loss,streak,fall,twist){
   this.stop();const id=this.epoch;
-  if(!loss){this.accent(true);this.play('signal_dash','meme',false,null,true);this.play('cow_clap','meme',false,null,true);return}
+  if(!loss){this.accent(true);this.play('signal_dash','meme',false,null,2);this.sfx('cow_clap');return}
   if(fall)await this.meme('stolen_fail',true);
   if(id!==this.epoch)return;
   await this.meme('gameover_wipe',true);
@@ -447,7 +471,10 @@ class AudioManager{
    case 'hit':{
     if(this.fxOff||this.pendingHit||this.now()-this.lastHitAt<1800)return;
     this.sfx(o.kind||'medium');
-    this.count.hit=(this.count.hit||0)%4+1;
+    if(!this.available(4))return;
+    const nextHit=(this.count.hit||0)%4+1;
+    if(!this.decoded.has('hit_'+nextHit)){this.load('hit_'+nextHit);return}
+    this.count.hit=nextHit;
     this.pendingHit=true;
     const token=this.voiceToken;
     const started=this.meme('hit_'+this.count.hit);
@@ -456,14 +483,15 @@ class AudioManager{
    }
    case 'jumpRed':this.sfx('camera');this.sfx('whistle');return this.line('vo_challan_roast');
    case 'copEscape':
-    // cop_escape and random event have identical samples in this package.
-    if(o.time-this.lastRandom<6||this.randomDue-o.time<5&&this.randomCount<2)return;
-    this.lastRandom=o.time;return this.meme('cop_escape');
-   case 'suitcase':if(++this.suitcaseCounter%2===0){this.resetQuiet();return this.meme('coin_streak')}return;
-   case 'cow':
-    if(++this.cowSightingCount%2===0){this.resetQuiet();return this.play('vo_cow_roast','cow')}
+    if(this.lastClip!=='random event'&&this.lastClip!=='cop_escape')return this.meme('cop_escape');
     return;
-   case 'clap':return;
+   case 'suitcase':if(++this.suitcaseCounter%2===0){this.resetQuiet();return this.meme('coin_streak')}return;
+   case 'cow':{
+    const sight=++this.cowSightingCount;
+    if(sight===2||!this.available(3)||sight>2&&Math.random()>=.5)return;
+    return this.play('vo_cow_roast','cow')
+   }
+   case 'clap':return this.sfx('cow_clap');
    case 'chotu':this.sfx('bell');return this.meme('chotu_stunt');
    case 'chai_order':this.cancel('tea');this.sfx('pour');return this.line(k);
    case 'vo_chudail':this.sfx('ghost');return this.line(k);

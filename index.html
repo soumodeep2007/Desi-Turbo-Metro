@@ -681,19 +681,19 @@ let driftClock=0,passClock=0,previousCombo=0;
 const behind=new Set();
 function commentary(a,dt){
  if(abs(a.v)<2)return;
- mixDesk.driving(dt);
+ mixDesk.driving(dt,!!a.cop);
  if(a.drift&&a.turn&&a.v>13){
   driftClock+=dt;
-  if(driftClock>.65){mixDesk.comment(sim.t);driftClock=-2}
+  if(driftClock>1.85){mixDesk.comment();driftClock=-4}
  }else driftClock=0;
- if(a.combo>=3&&a.combo>previousCombo)mixDesk.comment(sim.t);
+ if(a.combo>=5&&previousCombo<5)mixDesk.comment();
  previousCombo=a.combo;
  passClock+=dt;if(passClock<.14)return;passClock=0;
  for(const b of sim.a){
   if(b.id===a.id||!b.hp||b.foot||distance2(a,b)>18){behind.delete(b.id);continue}
   const ahead=(a.x-b.x)*sin(a.h)+(a.z-b.z)*cos(a.h);
   if(ahead>2)behind.add(b.id);
-  if(ahead< -1&&behind.delete(b.id)&&a.v>10&&a.v>b.v&&cos(a.h-b.h)>.5)mixDesk.comment(sim.t)
+  if(ahead< -1&&behind.delete(b.id)&&a.v>24&&a.v>b.v+10&&cos(a.h-b.h)>.5)mixDesk.comment()
  }
 }
 
@@ -2070,7 +2070,7 @@ function trigger(k,id,x,z,n,other,close){
  let a=sim.a[me],name=({boom:'myUltimate',ko:'knockout',pick:'boost',dash:'beatLight',escape:'copEscape',bust:'copEscape',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',energyLow:'energyLow',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
  liveFeed.event(k);
  if(name)cue(name,{time:sim.t});
- if(['dash','close','stunt','dodge','saved','secret'].includes(k))mixDesk.comment(sim.t);
+ if(['stunt','secret'].includes(k))mixDesk.comment();
  if(['bounce','ram','mist','fine','drop','secret','respectH','dodge'].includes(k))mixDesk.resetQuiet();
  if(k==='ticket')pulse('#ffffffed');
  if(k==='bounce'&&turbo)nitro(false);if(k==='bounce'||k==='ram'){shake=.54;particles(x,z,true);fxCue('heavy')}
@@ -2441,7 +2441,7 @@ function frame(now){
  if(hosting&&now>=nextSend){sendAll({state:sim,serial});nextSend=now+48}
  }
  }
- if(phase==='play'&&!paused){liveFeed.tick();if(sim.a[me].hp)mixDesk.randomTick(sim.t,!!sim.a[me].cop)}
+ if(phase==='play'&&!paused)liveFeed.tick();
  if(phase==='play'&&!paused&&sim.a[me].hp&&!sim.a[me].foot){
  const a=sim.a[me];commentary(a,dt);mixDesk.drive(drivers[a.d].toLowerCase(),abs(a.v)/(a.dash>0?54:a.drift?49:topSpeed[a.ride]),a.drift||a.dash>0,!!profile.classic,!!((keys&16)||turbo||Object.values(touchKeys).includes(16)))
  }else if(mixDesk.motorKey)mixDesk.stopEngine();
