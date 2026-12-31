@@ -1,5 +1,5 @@
 DESI TURBO  /  METRO SHOWDOWN
-Desktop quality, instant event audio and live chat edition
+Chai Energy edition
 
 Extract the whole archive. Keep the JS files beside index.html. Serve the entire extracted folder from one HTTP or HTTPS origin. Use HTTPS for motion sensors. Direct file opening can block audio requests. Use this same release on every device in a room. Use the same hosted address and browser to keep progress across updates. Private browsing, a different origin or changing the local file path may start a separate save.
 
@@ -8,16 +8,19 @@ Pick Delhi, Mumbai or Kolkata and confirm. Pick Ackno, Slarry, Mythu or Sleet an
 
 A showdown lasts 60 seconds plus bonus time. The last survivor wins, or the highest scoring survivor when time runs out. Follow the minimap to collect and deliver chai. Beat green or amber lights, drift and ram rivals. Escape by staying more than 55 m clear for a moment or knocking out the SUV with an ultimate or a high-speed ram. Avoid repeated police contact. Each red crossing creates one provisional 500-coin ticket. A pending red-light ticket costs 500 coins if caught or still wanted at the end. Fines are capped at wallet plus current earnings. The Sharma Ji ending is a joke. Real points, rank and coins are saved.
 
-Each circuit has two signals, one pothole section and one tea bay. Turn toward the amber ring near the start. Exit and walk up to the stall. Order once per visit for 12 seconds of shared bonus time, full HP, shield, nitro and ultimate. Tap Enter Car close to your parked vehicle. Press nitro before reaching a missing road section. Speed must exceed 12 units per second. Free Ride has no timer and allows travel through the pause map.
+Each circuit has two signals, one pothole section and one tea bay. Turn toward the amber ring near the start. Exit and walk up to the stall. Order at the counter for 12 seconds of shared bonus time, full HP, shield, nitro and ultimate. Tap Enter Car close to your parked vehicle. Press nitro before reaching a missing road section. Speed must exceed 12 units per second. Free Ride has no timer and allows travel through the pause map.
 
 KEYBOARD
 W or Up accelerates. S or Down brakes and reverses. A or Left steers left. D or Right steers right. Shift drifts and boosts, or runs on foot. Space blasts when charged and honks while charging. E exits, orders or enters. On foot Space jumps and F punches. Hold C for rear view. Escape leaves fullscreen or opens the map.
 
 MOBILE
-Use a browser supporting WebGL 2. Tap the fullscreen card to request landscape, then hold the device comfortably and calibrate. If fullscreen or motion permission is unavailable, choose Continue Without Fullscreen and use the touch pads. Serve via HTTPS for phone sensors. Rotate either way. Turn on Tilt while holding the phone comfortably and grant motion permission. Recalibrate with the balance bar. The settings panel also controls touch mode, steering sensitivity and graphics. Tap Nitro once to toggle it. It turns off when depleted. Hold Gas while steering. Horn is separate from Ultimate. Low graphics on touch devices caps pixel ratio at 1 and uses contact shadows. Use the walk stick, jump, punch and amber action controls on foot.
+Use a browser supporting WebGL 2. Tap the fullscreen card to request landscape, then hold the device comfortably and calibrate. If fullscreen or motion permission is unavailable, choose Continue Without Fullscreen and use the touch pads. Serve via HTTPS for phone sensors. Rotate either way. Tilt is requested on mobile by default. Hold the phone comfortably and allow motion access. Tap Controls to switch to touch steering. If sensor readings are unavailable the game falls back to touch steering. Recalibrate with the balance bar. The settings panel also controls touch mode, steering sensitivity and graphics. Tap Nitro once to toggle it. It turns off when depleted. Hold Gas while steering. Horn is separate from Ultimate. Low graphics on touch devices caps pixel ratio at 1 and uses contact shadows. Use the walk stick, jump, punch and amber action controls on foot.
 
 MULTIPLAYER
 Use the same version. Quick Match fills remaining seats with bots. For a private game host a Squad room, then share its four-letter code with up to three friends. The host resolves simultaneous picks and assigns the next free avatar if a selection was taken. Tap an available avatar in the room to change the lock. Keep the host tab active. Online play requires internet, PeerJS signaling and a network permitting WebRTC. The count in the lobby shows connected players for that room. Local tabs can join through the same origin when online signaling is unavailable.
+
+CHAI ENERGY
+After 18 to 24 seconds of active driving, the glowing arrow and map route point to the tapri. You have 12 seconds before the road dims and the top speed drops 16%. You can still drive and order after the countdown. Stop, exit, walk to the amber counter, and press E or tap Order Chai. This clears the dimming immediately, replenishes energy and starts a fresh energy cycle. The stall reopens for each new warning. The host tracks energy separately for each human player. Use this same game version on every device.
 
 STREET EVENTS
 Halku and Chudail each have a separate 45% chance to appear per round. Steering clear of Halku earns 300 points. Impact knocks the vehicle back on either graphics preset. The loss-streak gag plays after the wipeout on every second consecutive defeat and before the RTO line. Genuine first place resets the streak, including a parody Sharma finish.
@@ -25,7 +28,7 @@ Halku and Chudail each have a separate 45% chance to appear per round. Steering 
 SOUND
 Choose Funny Vocal or Classic under Engine Sound in Settings. Each character has an engine, nitro rev, selection recording and three rotating commentary clips. Music and SFX have separate mute controls. Spoken lines use the provided recordings. Two voices or memes can play together. A new driving event starts without a playback queue, fading the previous clip over 1.2 seconds. Speech ducks music and engine to 35% of their mix levels. First use can require loading and decoding. The title theme starts with the first tap. Character audio fades over two seconds on lock-in.
 
-The second, fourth and subsequent even gold suitcases trigger the streak clip. Cow audio is limited to odd visits separated by at least 18 seconds. Halku and Chudail give advance warnings at 75 and 70 metres along the road. Quiet driving can trigger a wildcard every 9 to 13 seconds.
+The second, fourth and subsequent even gold suitcases trigger the streak clip. Cow dialogue plays on every even sighting, independently of normal clip fades. Potholes alternate the roast and match-start recordings, both with a crack. Halku and Chudail give advance warnings at 75 and 70 metres along the road. Quiet driving can trigger up to three wildcards per round at 11 to 15 second intervals. Driving highlights also trigger rotating roasts. The rev sound plays once per boost with a 1.5 second cooldown. Release Shift after emptying nitro to rearm it.
 
 DISPLAY
 Desktop defaults to High graphics with up to 2x pixel ratio and 2048 shadow maps. Mobile defaults to Low. The Live Chat switch in Settings hides or shows a local simulated spectator feed. The feed uses written jokes and reactions only. It does not receive or transmit user messages.

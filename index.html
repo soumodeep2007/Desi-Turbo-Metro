@@ -361,10 +361,54 @@ body:not(.touch) #hud{font-size:clamp(12px,1.07vw,18px);font-variant-numeric:tab
 @media(max-height:540px) and (orientation:landscape){body:not(.touch) #hud #liveChat{font-size:10px;top:55%;padding:5px 8px;width:30vw}#feed div{padding:1px 0}}
 #hud #liveChat[hidden]{display:none!important}
 
+#sleepShade{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(6,9,22,.49),rgba(3,4,15,.62) 58%,rgba(1,2,12,.80));transition:none}
+#sleepShade.sleeping{opacity:1;transition:opacity 1.8s ease-in}
+#energyRow{margin-top:.6em;gap:.6em;color:#ffdb86;font-variant-numeric:tabular-nums}
+#energyRow .bar{margin:0;height:5px}#energyLevel{background:linear-gradient(90deg,#fd8634,#ffdb72)}
+#energyRow.lowChai{color:#ff9972}#energyRow.lowChai #energyLevel{background:#ff654f}
+#mission.lowChai{color:#fff2ca;background:#291427f5;border:1px solid #ffb041;animation:needTea 1s ease-in-out infinite alternate}
+#mission.lowChai #arrow{color:#ffdb6c;text-shadow:0 0 9px #ff9736}
+#mission.lowChai #job,#mission.lowChai #subjob{display:none}
+#energyBanner{display:flex;gap:8px;align-items:center;font-size:clamp(11px,.92vw,16px);font-weight:900}
+#energyBanner strong{line-height:1.22}#energyBanner small{display:block;font-size:.93em}
+#energyBanner b{display:block;text-align:center;color:#ffcf51;font-size:1.6em}
+#energyBanner em{display:block;font:700 1em system-ui;text-align:center}
+#energyBanner span{white-space:nowrap}
+@keyframes needTea{from{box-shadow:0 0 3px #ff91304d}to{box-shadow:0 0 16px #ff92376e}}
+#hud #tiltHint{pointer-events:auto;position:absolute;top:calc(var(--edgeT,7px) + 78px);left:50%;transform:translateX(-50%);width:min(43vw,380px);padding:7px 21px 7px 9px;border:1px solid #60e2ea99;background:#080d23e8;color:#eaffff;font:600 clamp(10px,1.28vw,13px)/1.3 system-ui;text-transform:none;text-align:left;letter-spacing:0;border-radius:10px}
+#tiltHint:after{content:"×";position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:17px}
+.touch #energyRow{margin-top:1px}
+@media(max-width:950px),(pointer:coarse){
+.touch #hud #mission.lowChai{font-size:9px;padding:3px 6px;gap:3px}
+.touch #energyBanner{font-size:clamp(8px,1.12vw,11px);gap:5px}
+.touch #energyBanner em{font-size:.91em}
+.touch #hud #mission.lowChai #arrow{font-size:16px}
+}
+@media(orientation:portrait){
+.touch #hud #tiltHint{top:calc(var(--edgeT) + 255px);width:78vw}
+#mission.lowChai{padding:4px 6px}#energyBanner{font-size:9px}
+}
+@media(max-height:370px) and (orientation:landscape){
+.touch #hud #tiltHint{top:calc(var(--edgeT) + 74px);font-size:9px}
+.touch #hud #mission.lowChai{padding:2px 4px}
+}
+@media(orientation:portrait) and (max-width:950px){
+ .touch #hud #mission.lowChai{max-width:64vw}
+ .touch #hud #meters{top:calc(var(--edgeT) + 197px)}
+ .touch #hud #tiltHint{top:calc(var(--edgeT) + 271px)}
+}
+@media(orientation:landscape) and (min-height:466px){
+ .touch #hud #meters{top:calc(var(--edgeT) + 112px)}
+}
+@media(orientation:landscape) and (max-width:635px){
+ .touch #controls #tilt{font-size:0;padding:3px}
+ .touch #controls #tilt:after{content:"Controls";font-size:8px}
+}
+
 </style></head>
 <body>
 <canvas id="view" aria-label="Desi Turbo 3D city"></canvas>
-<div id="vignette"></div>
+<div id="vignette"></div><div id="sleepShade"></div>
 <button id="rotate">Rotate to landscape for a wider road ×</button><div id="garage">
  <span id="emoji">⚡</span><div id="sheet">
  <div class="tag"><i></i> India's loudest street arena</div>
@@ -392,11 +436,11 @@ body:not(.touch) #hud{font-size:clamp(12px,1.07vw,18px);font-variant-numeric:tab
  <div id="spotlight"><div id="spotTitle"></div><div id="spotStats"></div></div>
 </div>
 <div id="welcome" hidden><section role="dialog" aria-modal="true" aria-label="Mobile race setup"><b>DESI TURBO  /  MOBILE</b><p id="orientationHelp"></p><button id="immersive"></button><button id="noFull">Continue Without Fullscreen</button></section></div><div id="controls"><button id="tilt" hidden>Tilt off</button><button id="sfx">SFX ON</button><button id="music">MUSIC ON</button><button id="help" aria-label="Settings">⚙</button><button id="screen" aria-label="Toggle fullscreen">⛶</button><button id="pause" hidden aria-label="Map and pause">Ⅱ</button></div>
-<div id="hud" hidden><aside id="liveChat" aria-label="Simulated spectator chat"><strong>LIVE CHAT</strong><div id="feed"></div></aside>
- <section id="meters" class="glass"><div class="row"><strong id="hull">YOUR MACHINE / HULL</strong><b id="hp"></b></div><div class="bar"><i id="hpBar"></i></div><div class="row"><b>NITRO <span id="fuel"></span></b><b>ULTIMATE <span id="uval"></span></b></div><div class="row"><div class="bar"><i id="nitroBar"></i></div><div class="bar"><i id="ultBar"></i></div></div></section>
+<div id="hud" hidden><button id="tiltHint" hidden aria-label="Dismiss tilt steering tip">Tilt Steering is ON by default — tap Controls anytime to switch to Touch Joystick</button><aside id="liveChat" aria-label="Simulated spectator chat"><strong>LIVE CHAT</strong><div id="feed"></div></aside>
+ <section id="meters" class="glass"><div class="row"><strong id="hull">YOUR MACHINE / HULL</strong><b id="hp"></b></div><div class="bar"><i id="hpBar"></i></div><div class="row"><b>NITRO <span id="fuel"></span></b><b>ULTIMATE <span id="uval"></span></b></div><div class="row"><div class="bar"><i id="nitroBar"></i></div><div class="bar"><i id="ultBar"></i></div></div><div id="energyRow" class="row"><strong>CHAI ENERGY</strong><div class="bar"><i id="energyLevel"></i></div><b id="energyValue">100%</b></div></section>
  <div id="race" class="glass"><div class="extraStat">KM/H<b id="compactSpeed"></b></div><div class="extraStat">COINS<b id="compactCoins"></b></div><div>TIME<b id="timer"></b></div><div>SCORE<span id="boost" style="color:var(--mint)"></span><b id="points"></b></div><div>KOs<b id="kills"></b></div></div>
  <section id="comment" aria-label="Roasty Bhai live commentary" class="glass"><div id="hostface"></div><div><strong><i></i> Live / <span id="speaker">Ackno</span></strong><div id="speech"></div></div></section>
- <div id="mission" class="glass"><span id="arrow">↑</span><div><strong id="job"></strong><div id="subjob"></div></div></div>
+ <div id="mission" class="glass"><span id="arrow">↑</span><div><strong id="job"></strong><div id="subjob"></div></div><div id="energyBanner" hidden><strong>ENERGY LOW — NEEND AA RAHA HAI! <small id="chaiAction">GO TO A CHAI STALL (PRESS E)!</small></strong><span><b id="wakeTime">12s</b><em id="chaiRange"></em></span></div></div>
  <canvas id="radar" width="320" height="320"></canvas><div id="speed"></div>
  <div id="stamp" hidden></div><div id="pursuit" title="Hold for rear view" hidden></div><div id="prompt" hidden></div><div id="signal" hidden></div><div id="celebrate" hidden></div><div id="floats"></div><div id="notice"></div>
  <div id="touch"><div id="dragZone"></div><button id="rear" aria-label="Rear view">↶</button>
@@ -558,21 +602,105 @@ function posePilot(m,a,seated,t){
  if(!m.cup)m.cup=cyl(q.elbow,'#db7934',0,-.385,-.09,.096,.19,10,1.24);m.cup.visible=true
  }else if(m.cup)m.cup.visible=false
 }
-const tilt={on:false,key:0,base:null,receipt:0};
+// The host advances each player's energy clock in fixed simulation steps.
+function fillEnergy(a){
+ a.awakeLimit=18+Math.random()*6;a.awakeDrive=0;a.wakeBy=0
+}
+function stepEnergy(a,dt){
+ if(a.bot||!a.hp||a.foot||a.wakeBy||abs(a.v)<2)return;
+ a.awakeDrive+=dt;
+ if(a.awakeDrive>=a.awakeLimit){
+  a.wakeBy=sim.t+12;
+  a.served=0
+ }
+}
+function drowsy(a){return a.wakeBy>0&&sim.t>=a.wakeBy}
+function routeGoal(a){
+ if(!a.wakeBy||!a.hp)return objective(a);
+ const t=taps[0];return {x:t.tx,z:t.tz,name:'Chaiwala'}
+}
+function clearEnergy(){
+ $('sleepShade').classList.remove('sleeping');
+ $('mission').classList.remove('lowChai');
+ $('energyBanner').hidden=true;
+ $('energyRow').classList.remove('lowChai');
+ $('energyValue').textContent='100%';$('energyLevel').style.transform='scaleX(1)'
+}
+function drawEnergy(a,dest){
+ const low=!!(a.hp&&a.wakeBy),left=low?max(0,a.wakeBy-sim.t):0;
+ const level=low?Math.ceil(left*2):max(24,Math.ceil(100-76*a.awakeDrive/a.awakeLimit));
+ $('energyLevel').style.transform='scaleX('+level/100+')';
+ $('energyValue').textContent=level+'%';
+ $('energyRow').classList.toggle('lowChai',low);
+ $('mission').classList.toggle('lowChai',low);
+ $('energyBanner').hidden=!low;
+ $('sleepShade').classList.toggle('sleeping',low&&left===0);
+ if(low){
+  $('wakeTime').textContent=Math.ceil(left)+'s';
+  $('chaiRange').textContent=round(distance2(a,dest))+' m'
+ }
+}
+let hintTimer=0;
+function hideTiltHint(){clearTimeout(hintTimer);$('tiltHint').hidden=true}
+function showTiltHint(){
+ if(!mobile||!tilt.on||phase!=='play')return;
+ hideTiltHint();$('tiltHint').hidden=false;
+ hintTimer=setTimeout(hideTiltHint,5700)
+}
+let driftClock=0,passClock=0,previousCombo=0;
+const behind=new Set();
+function commentary(a,dt){
+ if(abs(a.v)<2)return;
+ mixDesk.driving(dt);
+ if(a.drift&&a.turn&&a.v>13){
+  driftClock+=dt;
+  if(driftClock>.65){mixDesk.comment(sim.t);driftClock=-2}
+ }else driftClock=0;
+ if(a.combo>=3&&a.combo>previousCombo)mixDesk.comment(sim.t);
+ previousCombo=a.combo;
+ passClock+=dt;if(passClock<.14)return;passClock=0;
+ for(const b of sim.a){
+  if(b.id===a.id||!b.hp||b.foot||distance2(a,b)>18){behind.delete(b.id);continue}
+  const ahead=(a.x-b.x)*sin(a.h)+(a.z-b.z)*cos(a.h);
+  if(ahead>2)behind.add(b.id);
+  if(ahead< -1&&behind.delete(b.id)&&a.v>10&&a.v>b.v&&cos(a.h-b.h)>.5)mixDesk.comment(sim.t)
+ }
+}
+
+const tilt={on:false,key:0,base:null,receipt:0,attempted:false,pending:false};
+let defaultTilt=()=>{};
 function recenter(){tilt.angle=0;tilt.base=null;tilt.key=0}
 function setupTilt(){
  $('tilt').hidden=!mobile;$('calibrate').hidden=!mobile;
  $('calibrate').onclick=()=>{recenter();toast('Hold the phone level to recenter')};
- function enable(on){tilt.on=on;recenter();$('tilt').textContent=on?'Tilt on':'Tilt off';$('tilt').classList.toggle('active',on)}
- $('tilt').onclick=async()=>{
- if(tilt.on){enable(false);return}
- try{
- let api=window.DeviceOrientationEvent;if(!api)throw Error();
- if(typeof api.requestPermission==='function'&&await api.requestPermission()!=='granted')throw Error();
- enable(true);pad=true;syncPads();let marker=tilt.receipt;
- setTimeout(()=>{if(tilt.on&&marker===tilt.receipt){enable(false);toast('No tilt sensor available. Touch steering is active.')}},2100)
- }catch{enable(false);toast('Tilt unavailable. Use touch steering.')}
+ function enable(on){
+  tilt.on=on;recenter();$('tilt').textContent=on?'Controls · Tilt':mobile?'Controls · Touch':'Tilt off';
+  $('tilt').classList.toggle('active',on);if(!on)hideTiltHint()
+ }
+ async function requestTilt(){
+  if(tilt.pending)return;
+  tilt.attempted=true;tilt.pending=true;
+  try{
+   const api=window.DeviceOrientationEvent;if(!api)throw Error();
+   if(typeof api.requestPermission==='function'&&await api.requestPermission()!=='granted')throw Error();
+   enable(true);pad=true;syncPads();const marker=tilt.receipt;
+   if(phase==='play')showTiltHint();
+   clearTimeout(tilt.watch);
+   tilt.watch=setTimeout(()=>{if(tilt.on&&marker===tilt.receipt){enable(false);toast('No tilt sensor available. Touch steering is active.')}},2300)
+  }catch{enable(false);toast('Tilt unavailable. Use touch steering.')}
+  finally{tilt.pending=false}
+ }
+ defaultTilt=()=>{if(mobile&&!tilt.attempted)requestTilt()};
+ $('tiltHint').onclick=hideTiltHint;
+ $('tilt').onclick=()=>{
+  if(tilt.pending)return;
+  if(tilt.on){enable(false);return}
+  requestTilt()
  };
+ if(mobile){
+  $('tilt').textContent='Tilt auto';
+  for(const id of ['go','party','again','launch','immersive','noFull'])$(id).addEventListener('click',defaultTilt,true)
+ }
  addEventListener('deviceorientation',e=>{
  if(!tilt.on||e.beta==null||e.gamma==null)return;
  let deg=(screen.orientation?.angle??window.orientation??0)*pi/180;
@@ -1298,7 +1426,7 @@ function teaAt(a,range=2.38){
 }
 function orderTea(a,i){
  if(a.served&(1<<i)){event('empty',a);return}
- a.served|=1<<i;a.hp=150;a.immune=8;a.ult=a.nitro=100;a.sip=1.8;a.v=a.vx=a.vz=0;
+ fillEnergy(a);a.served|=1<<i;a.hp=150;a.immune=8;a.ult=a.nitro=100;a.sip=1.8;a.v=a.vx=a.vz=0;
  a.h=taps[i].r;a.cool=0;a.coins+=3;gain(a,250);
  sim.bonus+=12;sim.left+=12;event('tea',a,a.x,a.z,i)
 }
@@ -1391,7 +1519,7 @@ function spawn(i,seat){
  return {spray:seat?.spray,act:'',actAt:0,sip:0,served:0,lightLock:-1,lightUntil:0,dash:0,wanted:0,debt:0,fines:0,cop:null,id:i,d:driverId,ride:seat?.ride??driverId,paint:seat?.paint||0,bot:!seat,x,z,h,hp:150,v:0,vx:0,vz:0,fly:0,up:0,immune:5,nitro:100,ult:100,score:0,ko:0,carry:false,jobs:0,coins:0,foot:false,park:null,drift:false,turn:0,cool:0,hit:0,next:0,stuck:0,sprint:0,rev:0,combo:0,chain:0,track:0,lane:0,goal:null,evade:0}
 }
 function fresh(roster,free=false){
- let state={bonus:0,a:[0,1,2,3].map(i=>spawn(i,roster[i])),t:0,left:60,free,props:objects.map(()=>0),done:false,winner:-1};let used=new Set(roster.filter(Boolean).map(b=>b.d));for(let a of state.a)if(a.bot){a.d=[0,1,2,3].find(i=>!used.has(i));used.add(a.d)}state.twist=Math.random()<.4;return makeEvents(state)
+ let state={bonus:0,a:[0,1,2,3].map(i=>spawn(i,roster[i])),t:0,left:60,free,props:objects.map(()=>0),done:false,winner:-1};let used=new Set(roster.filter(Boolean).map(b=>b.d));for(let a of state.a)if(a.bot){a.d=[0,1,2,3].find(i=>!used.has(i));used.add(a.d)}state.twist=Math.random()<.4;state.a.forEach(fillEnergy);return makeEvents(state)
 }
 function event(k,a,x=0,z=0,n=0,b=-1){const ev=[k,a.id,x,z,n,b];effect(ev);if(hosting)sendAll({ev,seq:++sim.seq,serial})}
 function gain(a,n){a.score+=round(n*(1+min(4,a.combo)*.2));a.chain=7;a.combo++}
@@ -1413,16 +1541,16 @@ function stepActor(a,key,dt){
  const left=key&1,right=key&2,gas=key&4,brake=key&8;
  a.immune=max(0,a.immune-dt);a.cool=max(0,a.cool-dt);a.hit=max(0,a.hit-dt);a.evade-=dt;a.chain-=dt;if(a.chain<0)a.combo=0;
  a.sip=max(0,a.sip-dt);a.dash=max(0,a.dash-dt);
- if(key&64&&a.hit<=0)interact(a);
+ stepEnergy(a,dt);if(key&64&&a.hit<=0)interact(a);
  footAction(a,key,dt);const x0=a.x,z0=a.z;
  a.ult=min(100,a.ult+dt*(a.bot?2.3:5));
  if(!a.foot&&key&288)honkSecret(a);if(!a.foot&&key&256)event("horn",a);if(key&32&&!a.foot){if(a.ult>=100&&a.cool<=0)burst(a);else event('horn',a)}
  let steer=(left?1:0)-(right?1:0);a.turn=steer;
  a.drift=!!(key&16&&!a.foot&&a.nitro>0&&(abs(a.v)>5||(key&512)!==0));
- if(!(key&512))a.spent=false;
+ if(!(key&16))a.spent=false;
  if(a.spent)a.drift=false;
  a.nitro=clamp(a.nitro+(a.drift?-30:15)*dt,0,100);
- if(a.nitro===0&&key&512){a.spent=true;if(a.id===me)nitro(false)}
+ if(a.nitro===0&&(key&16)){a.spent=true;if(a.id===me)nitro(false)}
  // Positive yaw about +Y turns local -Z toward screen left, even in reverse.
  let turnRate=(a.bot?1:a.id===me?sens:roster[a.id]?.sens||1)*(a.foot?3.55:a.drift?2.62:2.45-.8*min(1,abs(a.v)/38))*(a.hit>0?.33:1)*(a.foot?1:steering[a.ride]);
  if(left&&!right)a.h+=turnRate*dt;if(right&&!left)a.h-=turnRate*dt;
@@ -1437,7 +1565,7 @@ function stepActor(a,key,dt){
  if(brake)a.v-=(a.foot?31:a.v>0?38:17)*dt;
  else if((gas||a.drift||a.dash>0)&&a.sip<=0)a.v+=(a.foot?29:a.dash>0?33:a.drift?28:power[a.ride])*dt;
  else a.v=Math.sign(a.v)*max(0,abs(a.v)-dt*(a.foot?39:7.9));
- a.v=clamp(a.v,a.foot?-4:-13,a.foot?(key&16?10:6.6):a.dash>0?54:a.drift?49:topSpeed[a.ride]);
+ a.v=clamp(a.v,a.foot?-4:-13,a.foot?(key&16?10:6.6):(a.dash>0?54:a.drift?49:topSpeed[a.ride])*(drowsy(a)?.84:1));
  let grip=damp(a.foot?20:a.drift?3.15:11,dt);
  a.vx=mix(a.vx,-sin(a.h)*a.v,grip);a.vz=mix(a.vz,-cos(a.h)*a.v,grip);
  if(a.drift&&steer){a.sprint+=dt;if(a.sprint>.33){a.score+=25;a.sprint=0;a.ult=min(100,a.ult+4)}}
@@ -1676,7 +1804,7 @@ function clearActors(){
  actors.forEach(o=>{freeObject(o.root);freeObject(o.walker?.root);freeObject(o.label)});actors=[];
  for(let f of fx){freeObject(f.o);f.el?.remove()}fx=[];$('floats').replaceChildren()
 }
-function garage(){mixDesk.stop();if(audio.music)mixDesk.lobby();clearTimeout(finale);stage=3;document.body.dataset.stage=3;
+function garage(){clearEnergy();hideTiltHint();mixDesk.stop();if(audio.music)mixDesk.lobby();clearTimeout(finale);stage=3;document.body.dataset.stage=3;
  settleFines(true);bankTrip();netReset();phase='garage';sim=null;paused=false;resetInputs();clearActors();showDialog('');$('garage').hidden=false;$('hud').hidden=true;$('pause').hidden=true;
  if(world.city!==city){buildWorld();world.city=city}makePreview();refresh();resize()
 }
@@ -1685,7 +1813,7 @@ function startRound(){if(world.city!==city){buildWorld()}
  if(sim?.free)bankTrip();
  sim=fresh(roster,mode===3);if(hosting)sendAll({start:sim,serial,city});enterRound();
 }
-function enterRound(){mapTime=-1;idleAt=null;liveFeed.reset();prevFoot=false;clearTimeout(finale);seenSeq=0;signalTone='';climax=false;lastSlow=-1;roastAt=16;cue('start',{match:sim,agent:drivers[sim.a[me].d].toLowerCase(),map:['delhi','mumbai','kolkata'][city]});$('ticker').textContent=news+news;
+function enterRound(){clearEnergy();hideTiltHint();behind.clear();previousCombo=driftClock=passClock=0;mapTime=-1;idleAt=null;liveFeed.reset();prevFoot=false;clearTimeout(finale);seenSeq=0;signalTone='';climax=false;lastSlow=-1;roastAt=16;cue('start',{match:sim,agent:drivers[sim.a[me].d].toLowerCase(),map:['delhi','mumbai','kolkata'][city]});$('ticker').textContent=news+news;
  if(preview){freeObject(preview.root);preview=null}
  clearActors();if(city!==world.city){buildWorld();world.city=city}
  unlock();paidFine=fineCarry=0;roundTrack=leagueForRound();focusReward=null;phase='play';paused=false;showDialog('');$('garage').hidden=true;$('hud').hidden=false;$('pause').hidden=false;
@@ -1695,13 +1823,13 @@ function enterRound(){mapTime=-1;idleAt=null;liveFeed.reset();prevFoot=false;cle
  if(a.id!==me){let l=o.label=flat(scene,unlit(signMap((a.bot?'BOT ':'P'+(a.id+1)+' ')+drivers[a.d].toUpperCase(),a.bot?'#ffe383':'#5affdf','#131329',384,80)),0,0,0,5.4,1.1);l.material.side=T.DoubleSide}
  return o
  });
- world.props.forEach(o=>o.visible=true);callout(sim.a[me].d,0);resetStreetHUD();
+ world.props.forEach(o=>o.visible=true);callout(sim.a[me].d,0);resetStreetHUD();showTiltHint();
  notice(sim.free?'Free ride · follow the chai rings':'Go!  •  5s spawn shield');resize();drawHUD();acc=0;last=performance.now()
 }
 function bankTrip(){
  if(sim?.free&&sim.a[me]){let old=profile.lifetime;walletCredit(sim.a[me].coins);sim.a[me].coins=0;save();let gained=rewards.filter(r=>old<r.coins&&r.coins<=profile.lifetime);if(gained.length)toast('Unlocked '+gained.map(r=>r.name).join(' + '))}
 }
-function finish(){
+function finish(){clearEnergy();hideTiltHint();
  if(phase!=='play')return;
  settleFines(true);phase='over';paused=false;resetInputs();showDialog('over');$('hud').hidden=true;$('pause').hidden=true;
  let a=sim.a[me],place=ranking().findIndex(b=>b===a)+1;
@@ -1727,7 +1855,8 @@ function pauseGame(open){
  $('travelText').textContent=phase==='garage'?'Choose a city or start in Delhi’s Miami–India district.':guest?'Only the host can change cities. The round is still live.':sim.free?'Tap a city to travel. Your coins come along.':'Changing cities restarts the round'+(hosting?' for everyone. The clock is still running.':'.')
 }
 let rearView=false;
-function resetInputs(){heldPads.clear();clearStick();nitro(false);sticks.fill(null);rearView=false;joy=keys=pressed=0;touchKeys={};document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
+function resetInputs(){shiftKeys.clear();heldPads.clear();clearStick();nitro(false);sticks.fill(null);rearView=false;joy=keys=pressed=0;touchKeys={};document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
+const shiftKeys=new Set();
 const bits={KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,KeyW:4,ArrowUp:4,KeyS:8,ArrowDown:8,ShiftLeft:16,ShiftRight:16,Space:32,KeyE:64,KeyF:128};
 function controls(){
  const rear=$('pursuit');
@@ -1746,15 +1875,16 @@ function controls(){
  $('music').onclick=()=>{unlock();audio.music=!audio.music;mixDesk.muteMusic(!audio.music);if(audio.music&&phase==='garage')mixDesk.lobby();refresh()};
  $('screen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Rotate your phone or add the game to your Home Screen.')}catch{toast('Fullscreen unavailable. You can still rotate your phone.')}};
  addEventListener('keydown',e=>{
+ if(bits[e.code]===16&&e.repeat)return;
  if(e.target.tagName==='INPUT'){if(e.code==='Enter')privateJoin();return}
  if(e.code==='Escape'&&!e.repeat){if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}if(phase==='workshop'){closeShop();return}if(phase==='lobby')garage();else pauseGame($('modal').hidden);return}
  if(e.code==='Enter'&&stage===3&&phase==='garage'&&$('modal').hidden&&!e.repeat&&e.target===document.body)$('go').click();
  if(phase!=='play'||!$('modal').hidden)return;
  if(e.code==='KeyC'){rearView=true;return}
  if(!bits[e.code])return;
- e.preventDefault();if(e.repeat)return;let bit=bits[e.code];if(bit>=32)pressed|=bit;else keys|=bit
+ e.preventDefault();if(e.repeat)return;let bit=bits[e.code];if(bit===16)shiftKeys.add(e.code);if(bit>=32)pressed|=bit;else keys|=bit
  });
- addEventListener('keyup',e=>{if(e.code==='KeyC')rearView=false;keys&=~(bits[e.code]||0)});
+ addEventListener('keyup',e=>{if(bits[e.code]===16){shiftKeys.delete(e.code);if(shiftKeys.size)return}if(e.code==='KeyC')rearView=false;keys&=~(bits[e.code]||0)});
  addEventListener('pagehide',()=>{settleFines(true);if(hosting||guest)netReset()});
  addEventListener('blur',resetInputs);document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInputs();if(phase==='play'&&!guest&&!hosting)pauseGame(true);mixDesk.ctx?.suspend()}else if(mixDesk.ctx)mixDesk.ctx.resume().catch(()=>{})});
 }
@@ -1792,7 +1922,9 @@ function updateFX(dt){
 }
 // Connect visible segments of the boulevard, avoiding buildings and bridge gaps.
 function drawHUD(){
- let a=sim.a[me],dest=objective(a),nav=directions(a,dest),next=nav.legs[0],d=round(nav.distance);
+ let a=sim.a[me],dest=routeGoal(a),nav=directions(a,dest),next=nav.legs[0],d=round(nav.distance);
+ drawEnergy(a,dest);
+ if(a.wakeBy&&distance2(a,dest)<17)next=dest;
  $('step').disabled=!a.hp;
  $('boost').textContent=a.combo>1?' ×'+(1+min(a.combo,4)*.2).toFixed(1):'';
  $('job').style.color=a.carry?gold:mint;
@@ -1893,12 +2025,13 @@ function trigger(k,id,x,z,n,other,close){
  let a=sim.a[me],name=({boom:'myUltimate',ko:'knockout',pick:'boost',dash:'beatLight',escape:'copEscape',bust:'copEscape',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',miss:'missChai',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
  liveFeed.event(k);
  if(name)cue(name,{time:sim.t});
+ if(['dash','close','stunt','dodge','saved','secret'].includes(k))mixDesk.comment(sim.t);
  if(['bounce','ram','mist','fine','drop','secret','respectH','dodge'].includes(k))mixDesk.resetQuiet();
  if(k==='ticket')pulse('#ffffffed');
  if(k==='bounce'&&turbo)nitro(false);if(k==='bounce'||k==='ram'){shake=.54;particles(x,z,true);fxCue('heavy')}
  if(k==='secret')celebrateSecret();if(k==='mist'){pulse('#b428ffaa');notice('Chudail • Nagin mode!')}
  if(k==='warning'){$('stamp').textContent='RASTA CHORI HO GAYA! • NITRO';$('stamp').hidden=false;clearTimeout(stampOff);stampOff=setTimeout(()=>$('stamp').hidden=true,2000);notice('BREAKING NEWS • RASTA CHORI HO GAYA!  2s • NITRO!');$('ticker').textContent='RASTA CHORI HO GAYA!  ◆  '+news+news;$('ticker').getAnimations().forEach(a=>a.currentTime=0)}
- if(k==='tea'){cue('teaStall');pulse('#2aff9290')}
+ if(k==='tea'){clearEnergy();cue('teaStall');pulse('#ffcc4fa6')}
  if(k==='hole'||k==='bounce'||k==='vendor')shake=.52;
  if(k==='hit'||k==='crush'||k==='bump')cue('hit',{kind:k==='bump'?'rail':k==='crush'?'touch':n>60?'heavy':'medium'});
  if(k==='warn')fxCue('whistle');
@@ -2104,7 +2237,7 @@ function mobileIntro(){
   
   const rotate=async()=>{try{await screen.orientation?.lock?.('landscape')}catch{}};
   try{Promise.resolve(document.fullscreenElement||document.webkitFullscreenElement?null:request?.call(root)).then(rotate,rotate)}catch{rotate()}
-  if(!tilt.on)$('tilt').click();
+  defaultTilt();
   desc.textContent='Rotate to landscape. Hold your phone comfortably, then calibrate. Touch controls work without sensors.';
   yes.textContent='CALIBRATE & CONTINUE';yes.onclick=calibrate
  }
@@ -2143,9 +2276,10 @@ function setupMenu(){
  syncPads();lobbyView(1)
 }
 function syncPads(){
+ $('chaiAction').textContent=pad?'GO TO A CHAI STALL • TAP ORDER CHAI!':'GO TO A CHAI STALL (PRESS E)!';
  document.body.classList.toggle('touch',pad);$('touchMode').textContent='Touch controls '+(pad?'ON':'OFF');
  $('tilt').hidden=$('calibrate').hidden=!mobile&&!pad;
- if(!pad){if(tilt.on)$('tilt').click();joy=0;resetInputs()}
+ if(!pad){tilt.attempted=true;if(tilt.on)$('tilt').click();joy=0;resetInputs()}
 }
 function driveUI(a){
  let foot=a.foot,near=distance2(a,taps[0])<12;
@@ -2224,10 +2358,10 @@ function renderView(dt){
  camera.position.set(p.x-dx*back+j,h+j,p.z-dz*back-j);
  camera.lookAt(p.x+dx*6.5,1.33+a.fly*.37,p.z+dz*6.5);
  adjustSun(p.x,p.z);
- let obj=objective(sim.a[me]);world.target.position.set(obj.x,0,obj.z);
+ let obj=routeGoal(sim.a[me]);world.target.position.set(obj.x,0,obj.z);
  const range=distance2(p,obj),depth=(obj.x-p.x)*dx+(obj.z-p.z)*dz;
  world.target.visible=depth> -1||range>back+3;world.bob.scale.setScalar(clamp(range/18,.42,1));
- let carrying=sim.a[me].carry;
+ let carrying=sim.a[me].carry&&!sim.a[me].wakeBy;
  if(world.carry!==carrying){world.carry=carrying;
  let old=world.targetTag.material.map;world.targetTag.material.map=signMap(carrying?'DROP':'CHAI','#131125',carrying?gold:mint);old.dispose();
  world.target.children[0].material=neon(carrying?gold:mint)}
@@ -2264,7 +2398,7 @@ function frame(now){
  }
  if(phase==='play'&&!paused)liveFeed.tick();
  if(phase==='play'&&!paused&&sim.a[me].hp&&!sim.a[me].foot){
- const a=sim.a[me];if(abs(a.v)>2)mixDesk.driving(dt);mixDesk.drive(drivers[a.d].toLowerCase(),abs(a.v)/(a.dash>0?54:a.drift?49:topSpeed[a.ride]),a.drift||a.dash>0,!!profile.classic)
+ const a=sim.a[me];commentary(a,dt);mixDesk.drive(drivers[a.d].toLowerCase(),abs(a.v)/(a.dash>0?54:a.drift?49:topSpeed[a.ride]),a.drift||a.dash>0,!!profile.classic,!!((keys&16)||turbo||Object.values(touchKeys).includes(16)))
  }else if(mixDesk.motorKey)mixDesk.stopEngine();
  if(mixDesk.ctx&&mixDesk.musicOff!==(!audio.music||paused))mixDesk.muteMusic(!audio.music||paused);
  if(mobile&&(phase==='over'||paused)&&frameN%4)return;
