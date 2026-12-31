@@ -17,7 +17,7 @@ const clips={
  select_slarry:'Lock Slarry',select_ackno:'Lock Ackno',select_mythu:'Lock Mythu',select_sleet:'Lock Sleet',
  hit_1:'First hit',hit_2:'Second hit',hit_3:'Third hit',hit_4:'Fourth hit',loss_streak_what:'What are you doing?',ack:'Unexpected twist',tired:'Chai reminder',ayyy:'Second close pass',cop_escape:'Second escape',ultimate_damage:'Second ultimate hit',encouragement:'Opening cheer',second_loss:'Second loss'
 };
-const rules={...Object.fromEntries(Object.keys(clips).map(k=>[k,k])),hit:null,beatLight:'signal_dash',jumpRed:'challan_fine',chase:'cop_chase',pothole:'pothole_hit',cow:'cow_enter',clap:'cow_clap',chotu:'chotu_stunt',roadWarning:'stolen_warn',roadFall:'stolen_fail',coins3:'coin_streak',knockout:'ko_laugh',boost:'chai_boost',slow:'slow_roast',wipeout:'gameover_wipe',unexpected:'ack',chaiHit:'near_miss',};
+const rules={...Object.fromEntries(Object.keys(clips).map(k=>[k,k])),hit:null,beatLight:'signal_dash',jumpRed:'challan_fine',chase:'cop_chase',pothole:'pothole_hit',cow:'cow_enter',clap:'cow_clap',chotu:'chotu_stunt',roadWarning:'stolen_warn',roadFall:'stolen_fail',knockout:'ko_laugh',boost:'chai_boost',slow:'slow_roast',wipeout:'gameover_wipe',unexpected:'ack',chaiHit:'near_miss',};
 const fxNames='horn truck bell shutter whistle thud ghost red yellow green touch medium rail heavy bump knock tap back jump punch crack camera'.split(' ');
 const {sin,cos,exp,min,max,tanh,PI}=Math,TAU=2*PI,SR=24000;
 const clamp=x=>max(0,min(1,x)),bank=new Map();
@@ -117,12 +117,12 @@ function synth(k){
 class AudioManager{
  constructor({base='./sounds/',embedded=null,context=null,onCaption=()=>{},onStatus=()=>{},clock=()=>performance.now()}={}){
   this.base=base.replace(/\/?$/,'/');this.embedded=embedded;this.ownsContext=!context;this.ctx=context;this.caption=onCaption;this.report=onStatus;this.now=clock;
-  this.cache=new Map();this.buffers=new Map();this.channel={};this.nodes=new Set();this.voices=new Set();this.jobs=new Map();this.seq={};this.memes=[];this.lineQueue=[];this.previewId=0;this.motorKey='';this.lastLine=-Infinity;this.lastCoin=-Infinity;this.lastNear=-Infinity;this.busy=false;this.started=false;
+  this.cache=new Map();this.buffers=new Map();this.channel={};this.nodes=new Set();this.jobs=new Map();this.seq={};this.clips=[];this.decoded=new Map();this.serial=this.latest=0;this.roasts=['slarry','ackno','mythu','sleet'].flatMap(agent=>[1,2,3].map(i=>'vo_roast_'+agent+'_'+i));this.previewId=0;this.motorKey='';this.lastNear=-Infinity;this.started=false;
   this.musicOff=this.fxOff=false;this.musicLevel=.47;this.musicToken=this.voiceToken=this.epoch=0;this.map='mumbai';this.reset()
  }
  reset(){
   for(const id of this.jobs.values())clearTimeout(id);this.jobs.clear();
-  this.count={};this.lastHit=-Infinity;this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
+  this.count={};this.suitcaseCounter=0;this.cowEncounterCount=0;this.lastCow=-Infinity;this.cowSound=false;this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
  }
  cancel(key){clearTimeout(this.jobs.get(key));this.jobs.delete(key)}
  later(key,ms,fn){this.cancel(key);this.jobs.set(key,setTimeout(()=>{this.jobs.delete(key);fn()},ms))}
@@ -175,7 +175,7 @@ class AudioManager{
     return {buf,volume}
    })().catch(()=>null);
    this.cache.set(file,task);
-   task.then(d=>{if(!d)this.cache.delete(file)})
+   task.then(d=>{if(d)this.decoded.set(key,d);else this.cache.delete(file)})
   }
   return this.cache.get(file)
  }
@@ -204,11 +204,11 @@ class AudioManager{
  async music(key='race'){
   const id=++this.musicToken;if(!await this.ready())return;if(id!==this.musicToken)return;
   if(['mumbai','delhi','kolkata'].includes(key)){this.map=key;key='race'}
-  const list=['bgm_'+this.map,'bgm'];
+  const list=key==='lobby'?['theme.m4a','bgm']:['bgm_'+this.map,'bgm'];
   let d,label='Procedural remix';
   for(let f of list){if(id!==this.musicToken)return;d=await this.load(f);if(d){label=f.includes('.')?f:f+'.mp3';break}}
   if(id!==this.musicToken)return;
-  this.cut(this.song);this.song=this.source(d||this.built('groove'),'music',key!=='burst');
+  this.cut(this.song);d=d||this.built('groove');this.song=this.source({...d,volume:d.volume*(key==='lobby'?.52:1)},'music',true);
 
   this.report('Music · '+label);return label
  }
@@ -219,10 +219,10 @@ class AudioManager{
   this.gain(this.channel.sfx,flag?0:.75);this.updateDuck()
  }
  updateDuck(){
-  const talking=!!this.voice,active=talking||this.memes.length>0;
+  const active=this.clips.length>0;
   this.gain(this.channel.voice,this.fxOff?0:1,.01);
-  this.gain(this.channel.meme,this.fxOff?0:talking?.45:1,.05);
-  this.gain(this.duck,active?.28:1,active?.045:.26);
+  this.gain(this.channel.meme,this.fxOff?0:1,.05);
+  this.gain(this.duck,active?.35:1,active?.045:.26);
   this.gain(this.channel.engine,this.fxOff?0:active?.35:1,active?.045:.24)
  }
  cut(o){
@@ -235,9 +235,9 @@ class AudioManager{
  }
  flush(all=true){
   W.speechSynthesis?.cancel();
-  this.voiceToken++;this.previewId++;this.lineQueue=[];this.draining=false;this.inOrder=null;
+  this.voiceToken++;this.previewId++;this.latest=this.serial;
   for(const o of [...this.nodes])if(all||o.bus!=='music')this.cut(o);
-  this.voice=this.preview=null;this.memes=[];this.caption('');
+  this.captionOwner=this.preview=null;this.clips=[];this.caption('');
   if(all){this.reset();this.musicToken++;this.song=this.motor=null;this.motorKey='';this.revving=false}
   this.updateDuck()
  }
@@ -245,81 +245,94 @@ class AudioManager{
  async ready(){
   try{await this.unlock();return true}catch{return false}
  }
+// Cache the frequent events on the first gesture. No clip waits for a different clip.
  warm(agent){
   if(!this.ctx)return;
-  for(let k of ['select_ackno','select_slarry','select_mythu','select_sleet','hit_1','hit_2','hit_3','hit_4','sfx_crack','sfx_camera'])this.load(k);
-  this.later('warm',400,async()=>{
-   const id=this.epoch;
-   for(let k of ['engine_'+agent,'rev_'+agent,'vo_roast_'+agent+'_1','vo_roast_'+agent+'_2','vo_roast_'+agent+'_3']){
-    if(id!==this.epoch)return;await this.load(k)
-   }
-  })
+  if(agent){this.load('engine_'+agent);this.load('rev_'+agent)}
+  if(this.warmed)return;
+  this.warmed=true;
+  for(const key of ['select_ackno','select_slarry','select_mythu','select_sleet','match_start','sfx_crack','vo_pothole_roast','vo_halku','sfx_chudail_sting','vo_chudail','vo_challan_roast','sfx_camera','sfx_cop_whistle','coin_streak','cow_enter','vo_cow_roast','signal_dash','cow_clap'])this.load(key);
+  const rest=['hit_1','hit_2','hit_3','hit_4','chotu_stunt','sfx_chotu_bell','sfx_chai_pour','chai_order','stolen_warn','vo_rasta_roast','ko_laugh','near_miss','chai_boost','slow_roast','gameover_wipe','vo_bribe','vo_sharma','loss_streak_what',...this.roasts];
+  rest.forEach((key,i)=>setTimeout(()=>this.load(key),100+i*95))
  }
- async sfx(k){
-  const id=this.epoch,token=this.voiceToken;
-  if(this.fxOff||!await this.ready())return;
-  const file=({camera:'sfx_camera',crack:'sfx_crack',bell:'sfx_chotu_bell',pour:'sfx_chai_pour',whistle:'sfx_cop_whistle',ghost:'sfx_chudail_sting'})[k];
-  const data=file||k.startsWith('rev_')?await this.load(file||k):null;
-  if(id!==this.epoch||this.fxOff||token!==this.voiceToken)return;
-  if(data||fxNames.includes(k))this.source(data||this.built(k),'sfx')
+ lobby(){
+  if(this.started||this.menu||this.musicOff)return;
+  this.menu=true;this.music('lobby')
+ }
+ // Short button transients and an original major chord share the effects bus.
+ accent(win=false){
+  if(this.fxOff||!this.ctx)return;
+  const c=this.ctx,t=c.currentTime;
+  for(const [i,f] of (win?[392,493.88,587.33,783.99]:[1120,492]).entries()){
+   const n=c.createOscillator(),g=c.createGain(),at=t+(win?i*.032:0),len=win?.86:.069;
+   n.type=win?'triangle':'sine';n.frequency.setValueAtTime(f,at);
+   if(!win)n.frequency.exponentialRampToValueAtTime(f*.42,at+len);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(win?.13:.23,at+.003);g.gain.exponentialRampToValueAtTime(.0001,at+len);
+   n.connect(g).connect(this.channel.sfx);n.onended=()=>{g.disconnect();n.disconnect()};n.start(at);n.stop(at+len+.01)
+  }
+ }
+ sfx(k){
+  if(this.fxOff)return;
+  const file=({camera:'sfx_camera',crack:'sfx_crack',bell:'sfx_chotu_bell',pour:'sfx_chai_pour',whistle:'sfx_cop_whistle',ghost:'sfx_chudail_sting'})[k]||(k.startsWith('rev_')?k:null);
+  const token=this.voiceToken;
+  const play=d=>{if(token===this.voiceToken&&!this.fxOff&&(d||fxNames.includes(k)))this.source(d||this.built(k),'sfx')};
+  if(!this.master){this.ready().then(ok=>{if(ok&&token===this.voiceToken)this.sfx(k)});return}
+  if(file&&!this.decoded.has(file))return this.load(file).then(play);
+  play(this.decoded.get(file))
  }
  ended(o){
   this.nodes.delete(o);
-  if(o===this.voice){this.voice=null;this.caption('')}
   if(o===this.preview)this.preview=null;
-  let i=this.memes.indexOf(o);if(i>=0)this.memes.splice(i,1);
-  this.updateDuck();o.finish?.()
- }
- waitFor(o){return new Promise(resolve=>o.finish=resolve)}
- stopPreview(){
-  this.previewId++;let o=this.preview;
-  if(o){this.cut(o);this.ended(o)}
- }
- async select(agent){
-  this.stopPreview();const id=this.previewId;
-  if(this.fxOff||!await this.ready())return;
-  const key='select_'+agent,d=await this.load(key);
-  if(id!==this.previewId||!d||this.fxOff)return;
-  this.preview=this.playMeme(d,key);this.warm(agent)
- }
- playMeme(d,key){
-  if(this.memes.length>=2)this.cut(this.memes.shift());
-  for(const o of this.memes)this.fade(o,1.2);
-  const o=this.source(d,'meme');o.key=key;this.memes.push(o);
-  this.updateDuck();this.report(key+'.mp3');return o
- }
- async meme(key,wait=false){
-  const token=this.voiceToken;
-  if(this.fxOff)return;
-  // Fetch in parallel, start buffers in event order even over a slow connection.
-  const decoded=this.ready().then(ok=>ok?this.load(key):null);
-  const pending=this.inOrder=Promise.all([this.inOrder,decoded]).then(([,d])=>{
-   if(!d||token!==this.voiceToken||this.fxOff)return;
-   return this.playMeme(d,key)
-  });
-  const o=await pending;
-  if(wait&&o&&this.nodes.has(o))await this.waitFor(o)
- }
- line(key){
-  if(this.fxOff)return;
-  if(this.lineQueue.includes(key))return;
-  this.lineQueue.push(key);if(this.draining)return;
-  return this.drain()
- }
- async drain(){
-  this.draining=true;const token=this.voiceToken;
-  if(!await this.ready()){if(token===this.voiceToken)this.draining=false;return}
-  while(token===this.voiceToken&&this.lineQueue.length){
-   const key=this.lineQueue.shift(),d=await this.load(key);
-   if(token!==this.voiceToken)return;
-   if(!d)continue;
-   let base=key.replace(/_[123]$/,''),label=lines[base];
-   if(Array.isArray(label))label=label[Number(key.slice(-1))-1];
-   if(label)this.caption(label,key);
-   let o=this.voice=this.source(d,'voice');o.key=key;this.updateDuck();this.report(key+'.mp3');
-   await this.waitFor(o)
+  let i=this.clips.indexOf(o);
+  if(i>=0){
+   this.clips.splice(i,1);
+   if(o===this.captionOwner){this.captionOwner=null;this.caption('')}
+   this.updateDuck()
   }
-  if(token===this.voiceToken)this.draining=false
+  o.finish?.()
+ }
+ stopPreview(seconds=0){
+  this.previewId++;
+  const o=this.preview;
+  if(!o)return;
+  if(seconds){this.fade(o,seconds);return}
+  this.cut(o);this.ended(o)
+ }
+ select(agent){
+  this.stopPreview();this.warm(agent);
+  return this.play('select_'+agent,'meme',false,this.previewId)
+ }
+ play(key,bus='meme',wait=false,previewId=null,pair=false){
+  if(this.fxOff)return;
+  const token=this.voiceToken,order=++this.serial;
+  const start=d=>{
+   if(!d||token!==this.voiceToken||this.fxOff||(!pair&&order<this.latest)||previewId!==null&&previewId!==this.previewId)return;
+   this.latest=max(this.latest,order);
+   if(this.clips.length>=2){let o=this.clips[0];this.cut(o);this.ended(o)}
+   if(!pair)for(const o of this.clips)this.fade(o,1.2);
+   const o=this.source(d,bus);o.key=key;this.clips.push(o);this.lastClip=key;
+   if(previewId!==null)this.preview=o;
+   if(bus==='voice'){
+    let label=lines[key.replace(/_[123]$/,'')];
+    if(Array.isArray(label))label=label[Number(key.slice(-1))-1];
+    if(label){this.captionOwner=o;this.caption(label,key)}
+   }
+   this.updateDuck();this.report(key+'.mp3');
+   if(wait)return new Promise(resolve=>o.finish=resolve)
+  };
+  if(this.decoded.has(key))return start(this.decoded.get(key));
+  const fetchClip=()=>token===this.voiceToken?this.load(key).then(start):undefined;
+  return this.master?fetchClip():this.ready().then(ok=>ok&&fetchClip())
+ }
+ meme(k,wait=false){return this.play(k,'meme',wait)}
+ line(k){return this.play(k,'voice')}
+ resetQuiet(){this.quiet=9+Math.random()*4}
+ driving(dt){
+  if(!this.started||this.fxOff)return;
+  this.quiet-=dt;if(this.quiet>0)return;
+  const pool=['chai_boost','slow_roast','chotu_stunt','near_miss','ko_laugh',...this.roasts].filter(k=>k!==this.lastClip&&k!==this.lastWild);
+  const key=pool[Math.floor(Math.random()*pool.length)];
+  this.lastWild=key;this.resetQuiet();return key.startsWith('vo_')?this.line(key):this.meme(key)
  }
  async drive(agent,speed,boost,classic){
   if(!this.started||this.fxOff||!this.master)return;
@@ -347,7 +360,7 @@ class AudioManager{
  }
  async ending(loss,streak,fall,twist){
   this.stop();const id=this.epoch;
-  if(!loss){if(!twist)this.line('vo_mubarak');return}
+  if(!loss){this.accent(true);this.play('signal_dash','meme',false,null,true);this.play('cow_clap','meme',false,null,true);return}
   if(fall)await this.meme('stolen_fail',true);
   if(id!==this.epoch)return;
   await this.meme('gameover_wipe',true);
@@ -356,6 +369,7 @@ class AudioManager{
   if(id===this.epoch)this.line('vo_bribe')
  }
  event(k,o={}){
+  if(!['agent','teaStall','bay','missChai','clap','suitcase','cow','roast'].includes(k))this.resetQuiet();
   switch(k){
    case 'agent':return this.select(o.agent);
    case 'start':
@@ -363,19 +377,25 @@ class AudioManager{
     this.stop();this.started=true;this.roundKey=o.match;this.music(o.map);this.warm(o.agent);return this.meme('match_start');
    case 'roast':{let n=this.count[o.agent]||0;this.count[o.agent]=(n+1)%3;return this.line('vo_roast_'+o.agent+'_'+(n+1))}
    case 'hit':this.sfx(o.kind||'medium');this.count.hit=(this.count.hit||0)%4+1;return this.meme('hit_'+this.count.hit);
-   case 'jumpRed':this.sfx('camera');this.sfx('whistle');this.line('vo_challan_roast');this.meme('challan_fine');return this.later('chase',1550,()=>this.meme('cop_chase'));
-   case 'copEscape':this.cancel('chase');return this.meme('cop_escape');
-   case 'cow':this.line('vo_cow_roast');return this.meme('cow_enter');
+   case 'jumpRed':this.sfx('camera');this.sfx('whistle');return this.line('vo_challan_roast');
+   case 'copEscape':return this.meme('cop_escape');
+   case 'suitcase':if(++this.suitcaseCounter%2===0){this.resetQuiet();return this.meme('coin_streak')}return;
+   case 'cow':{
+    const time=o.time??this.now()/1000;
+    this.cowSound=++this.cowEncounterCount%2===1&&time-this.lastCow>=18;
+    if(this.cowSound){this.lastCow=time;this.resetQuiet();return this.cowEncounterCount%4===1?this.meme('cow_enter'):this.line('vo_cow_roast')}
+    return
+   }
+   case 'clap':return;
    case 'chotu':this.sfx('bell');return this.meme('chotu_stunt');
    case 'chai_order':this.cancel('tea');this.sfx('pour');return this.line(k);
    case 'vo_chudail':this.sfx('ghost');return this.line(k);
-   case 'pothole':this.sfx('crack');this.line('vo_pothole_roast');return this.meme('pothole_hit');
-   case 'roadWarning':this.line('vo_rasta_roast');return this.meme('stolen_warn');
+   case 'pothole':this.sfx('crack');return this.line('vo_pothole_roast');
+   case 'roadWarning':return this.line('vo_rasta_roast');
    case 'sharma':return this.line('vo_sharma');
-   case 'missChai':return this.later('tea',5000,()=>this.meme('tired'));
+   case 'missChai':return this.meme('tired');
    case 'teaStall':return this.cancel('tea');
    case 'nearMiss':case 'chaiHit':if(this.now()-this.lastNear<10000)return;this.lastNear=this.now();return this.meme('near_miss');
-   case 'coins3':if(this.now()-this.lastCoin<15000)return;this.lastCoin=this.now();return this.meme('coin_streak');
    case 'myUltimate':case 'rivalUltimate':return;
    case 'roadDrift':return this.sfx('green');
    case 'roadFall':return;
@@ -386,7 +406,7 @@ class AudioManager{
  }
 
  dispose(){
-  this.stop();document.removeEventListener('visibilitychange',this.resume);this.cache.clear();this.buffers.clear();this.master?.disconnect();if(this.ownsContext&&this.ctx?.state&&this.ctx.state!=='closed')this.ctx.close().catch(()=>{})
+  this.stop();document.removeEventListener('visibilitychange',this.resume);this.decoded.clear();this.cache.clear();this.buffers.clear();this.master?.disconnect();if(this.ownsContext&&this.ctx?.state&&this.ctx.state!=='closed')this.ctx.close().catch(()=>{})
  }
 }
 W.DesiAudioPack={AudioManager,create:opts=>new AudioManager(opts),lines,clips,fxNames};

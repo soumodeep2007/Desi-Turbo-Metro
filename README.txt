@@ -1,5 +1,5 @@
 DESI TURBO  /  METRO SHOWDOWN
-Street chase and three-tier audio edition
+Desktop quality, instant event audio and live chat edition
 
 Extract the whole archive. Keep the JS files beside index.html. Serve the entire extracted folder from one HTTP or HTTPS origin. Use HTTPS for motion sensors. Direct file opening can block audio requests. Use this same release on every device in a room. Use the same hosted address and browser to keep progress across updates. Private browsing, a different origin or changing the local file path may start a separate save.
 
@@ -23,7 +23,12 @@ STREET EVENTS
 Halku and Chudail each have a separate 45% chance to appear per round. Steering clear of Halku earns 300 points. Impact knocks the vehicle back on either graphics preset. The loss-streak gag plays after the wipeout on every second consecutive defeat and before the RTO line. Genuine first place resets the streak, including a parody Sharma finish.
 
 SOUND
-Choose Funny Vocal or Classic under Engine Sound in Settings. Each character has an engine, nitro rev, selection recording and three rotating commentary clips. Music and SFX have separate mute controls. Spoken lines use the provided recordings. Commentary stays at unity, memes dip to 45% under commentary, and music and engines dip to 28% and 35% of their respective mix levels while either voice tier plays.
+Choose Funny Vocal or Classic under Engine Sound in Settings. Each character has an engine, nitro rev, selection recording and three rotating commentary clips. Music and SFX have separate mute controls. Spoken lines use the provided recordings. Two voices or memes can play together. A new driving event starts without a playback queue, fading the previous clip over 1.2 seconds. Speech ducks music and engine to 35% of their mix levels. First use can require loading and decoding. The title theme starts with the first tap. Character audio fades over two seconds on lock-in.
+
+The second, fourth and subsequent even gold suitcases trigger the streak clip. Cow audio is limited to odd visits separated by at least 18 seconds. Halku and Chudail give advance warnings at 75 and 70 metres along the road. Quiet driving can trigger a wildcard every 9 to 13 seconds.
+
+DISPLAY
+Desktop defaults to High graphics with up to 2x pixel ratio and 2048 shadow maps. Mobile defaults to Low. The Live Chat switch in Settings hides or shows a local simulated spectator feed. The feed uses written jokes and reactions only. It does not receive or transmit user messages.
 
 Keep sounds/ alongside index.html and the three JS files. Serve .mp3 as audio/mpeg. Map music is selected once per race. No separate city tracks were supplied. This package uses the supplied bgm.mp3 as the default audio for all three city filenames. Replace bgm_delhi.mp3, bgm_mumbai.mp3 or bgm_kolkata.mp3 to customize a city. Missing or unreadable music falls back to bgm.mp3 and then the built-in loop.
 
