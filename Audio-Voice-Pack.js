@@ -119,7 +119,7 @@ class AudioManager{
  reset(){
   for(const id of this.jobs.values())clearTimeout(id);this.jobs.clear();
   this.lastHitAt=-Infinity;this.pendingHit=false;
-  this.sleepCycle=null;this.deathAnnounced=false;this.silentSince=-Infinity;this.casualEnd=false;this.cowAfter=0;this.cowRoastAfter=0;this.ghost=null;this.ultimateUseCount=0;this.challans=0;this.teaBoost=false;this.lastNear=-Infinity;this.reserved=null;
+  this.sleepCycle=null;this.deathAnnounced=false;this.silentSince=-Infinity;this.cowAfter=0;this.cowRoastAfter=0;this.ghost=null;this.ultimateUseCount=0;this.challans=0;this.teaBoost=false;this.lastNear=-Infinity;this.reserved=null;
   this.count={};this.suitcaseCounter=0;this.cowSightingCount=0;this.potholeHitCount=0;this.boostSoundActive=false;this.lastBoost=-Infinity;this.revNode=null;this.wildCount=0;this.roastDeck=[];this.nextRoast=11+Math.random()*3;
 this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
  }
@@ -142,6 +142,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
    
 
   }
+  this.primeMedia();
   if(!this.primed||c.state!=='running'){
    this.primed=true;
    const p=c.resume(),n=c.createBufferSource();n.buffer=c.createBuffer(1,1,c.sampleRate);n.connect(c.destination);n.start(0);
@@ -184,6 +185,74 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   }
   return this.buffers.get(k)
  }
+// Unlock reusable media elements in the same gesture as the AudioContext.
+ // One spare voice slot lets a fading element release without being reused.
+ primeMedia(){
+  if(this.media||!W.Audio||!this.ctx.createMediaElementSource)return;
+  this.media=[];
+  const bytes=new Uint8Array(44+400),v=new DataView(bytes.buffer);
+  bytes.set([82,73,70,70],0);bytes.set([87,65,86,69,102,109,116,32],8);bytes.set([100,97,116,97],36);
+  v.setUint32(4,bytes.length-8,true);v.setUint32(16,16,true);v.setUint16(20,1,true);
+  v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);
+  v.setUint16(32,1,true);v.setUint16(34,8,true);v.setUint32(40,400,true);bytes.fill(128,44);
+  const silence='data:audio/wav;base64,'+btoa(String.fromCharCode(...bytes));
+  for(let i=0;i<5;i++){
+   try{
+    const el=new W.Audio();el.preload='auto';el.playsInline=true;
+    const input=this.ctx.createMediaElementSource(el);
+    const slot={el,input,fx:i>=2,owner:null};this.media.push(slot);
+    el.src=silence;el.play()?.catch(()=>{})
+   }catch{break}
+  }
+ }
+ releaseMedia(o){
+  const slot=o.slot;if(!slot||slot.owner!==o)return;
+  const {el,input}=slot;slot.owner=null;
+  clearTimeout(o.mediaTimer);clearTimeout(o.limitTimer);
+  el.onplaying=el.onended=el.onerror=null;el.pause();input.disconnect();
+  el.removeAttribute('src');el.load()
+ }
+ mediaSource(key,bus,limit=Infinity,at=0){
+  const slot=this.media?.find(s=>s.fx===(bus==='sfx')&&!s.owner);
+  if(!slot||this.embedded)return null;
+  const {el,input}=slot,c=this.ctx,g=c.createGain(),t=max(c.currentTime,at);
+  const o={g,t,bus,key,slot,ends:t+limit,vol:1};slot.owner=o;
+  this.nodes.add(o);input.connect(g).connect(this.channel[bus]);
+  const finish=()=>{
+   if(slot.owner!==o)return;
+   this.releaseMedia(o);g.disconnect();this.ended(o)
+  };
+  // If the browser rejects media playback, recover via the original decode.
+  const failed=async()=>{
+   if(slot.owner!==o||o.recovering)return;
+   o.recovering=true;
+   const data=await this.load(key);
+   if(slot.owner!==o||o.done)return;
+   if(!data){finish();return}
+   this.releaseMedia(o);
+   const n=o.n=c.createBufferSource();n.buffer=data.buf;n.connect(g);
+   o.ends=c.currentTime+min(limit,data.buf.duration);
+   n.onended=()=>{n.disconnect();g.disconnect();this.ended(o)};
+   n.start(0);if(isFinite(limit))n.stop(o.ends)
+  };
+  el.pause();el.src=this.base+encodeURIComponent(files[key]);
+  el.onended=finish;el.onerror=failed;
+  el.onplaying=()=>{
+   if(slot.owner!==o)return;
+   o.ends=c.currentTime+min(limit,el.duration||Infinity);
+   if(isFinite(limit))o.limitTimer=setTimeout(finish,limit*1000)
+  };
+  const begin=()=>{
+   if(slot.owner!==o||o.recovering)return;
+   try{el.play()?.catch(failed)}catch{failed()}
+  };
+  if(t>c.currentTime)o.mediaTimer=setTimeout(begin,(t-c.currentTime)*1000);
+  else begin();
+  o.mediaFinish=finish;
+  this.load(key); // Warm future triggers. Never replay after a successful stream.
+  return o
+ }
+
  source(data,bus,loop=false,limit=Infinity,naturalEnd=false,at=0){
   const c=this.ctx,n=c.createBufferSource(),g=c.createGain(),t=max(c.currentTime,at),vol=data.volume;
   n.buffer=data.buf;n.loop=loop;n.connect(g).connect(bus==='music'?this.duck:this.channel[bus]);
@@ -197,7 +266,10 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   if(!o||o.done||o.tier===1)return;
   o.done=true;const t=this.ctx.currentTime,g=o.g.gain;
   if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t)}
-  seconds=max(.002,min(seconds,o.ends-t));g.linearRampToValueAtTime(0,t+seconds);try{o.n.stop(t+seconds)}catch{}return t+seconds
+  seconds=max(.002,min(seconds,o.ends-t));g.linearRampToValueAtTime(0,t+seconds);
+  if(o.n){try{o.n.stop(t+seconds)}catch{}}
+  else{clearTimeout(o.mediaTimer);o.mediaTimer=setTimeout(o.mediaFinish,seconds*1000)}
+  return t+seconds
  }
  async music(key='race'){
   const id=++this.musicToken;if(!await this.ready())return;if(id!==this.musicToken)return;
@@ -228,7 +300,9 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
  }
  cut(o){
   if(!o)return;
-  o.n.onended=null;try{o.n.stop(0)}catch{}o.n.disconnect();o.g.disconnect();this.nodes.delete(o);
+  if(o.n){o.n.onended=null;try{o.n.stop(0)}catch{}o.n.disconnect()}
+  else this.releaseMedia(o);
+  o.g.disconnect();this.nodes.delete(o);
   o.finish?.()
  }
  stopEngine(){
@@ -236,7 +310,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
  }
  flush(all=true){
   W.speechSynthesis?.cancel();
-  this.voiceToken++;this.previewId++;this.pendingHit=false;
+  this.cancel('primary');this.voiceToken++;this.previewId++;this.pendingHit=false;
   for(const o of [...this.nodes])if(all||o.bus!=='music')this.cut(o);
   this.captionOwner=this.preview=null;this.clips=[];this.caption('');
   if(all){this.reset();this.musicToken++;this.song=this.motor=null;this.motorKey='';}
@@ -292,7 +366,10 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   const token=this.voiceToken;
   const play=d=>{if(token===this.voiceToken&&!this.fxOff&&(d||fxNames.includes(k)))this.source(d||this.built(k),'sfx')};
   if(!this.master){this.ready().then(ok=>{if(ok&&token===this.voiceToken)this.sfx(k)});return}
-  if(file&&!this.decoded.has(file))return this.load(file).then(play);
+  if(file&&!this.decoded.has(file)){
+   if(this.mediaSource(file,'sfx'))return;
+   return this.load(file).then(play)
+  }
   play(this.decoded.get(file))
  }
  ended(o){
@@ -303,7 +380,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   if(i>=0){
    this.clips.splice(i,1);
    const now=this.ctx.currentTime;
-   this.silentSince=now;this.casualEnd=o.tier===3||o.bus==='roast';this.resetQuiet();
+   this.silentSince=now;this.resetQuiet();
    if(o.key==='vo_chudail'&&this.ghost){this.ghost.finished=true;this.afterGhost()}
    if(o===this.captionOwner){this.captionOwner=null;this.caption('')}
    this.updateDuck()
@@ -324,27 +401,27 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
  }
  tier(key){
   if(['tired','vo_halku','vo_chudail','ayyy','chai_order','stolen_warn','stolen_fail','vo_rasta_roast','vo_mubarak','vo_sharma','vo_bribe','second_loss','loss_streak_what','hit_4'].includes(key))return 1;
-  return ['cow_enter','vo_cow_roast','random_event','cop_escape','ack','near_miss','signal_dash','chai_boost'].includes(key)?3:2
+  return this.roasts.includes(key)||['cow_enter','vo_cow_roast','random_event','cop_escape','ack'].includes(key)?3:2
  }
  available(tier){
   const current=this.reserved||this.clips[0];
   if(this.fxOff||current?.tier===1)return false;
-  return tier<3||(!current&&(this.ctx?.currentTime||0)-this.silentSince>=3)
+  return tier<3||(!current&&(this.ctx?.currentTime||0)-this.silentSince>=3.5)
  }
  play(key,bus='meme',wait=false,previewId=null,override=0){
   if(this.fxOff)return;
   if(key==='cow_clap')return this.sfx(key);
   const token=this.voiceToken,preview=previewId!==null,roast=this.roasts.includes(key);
   const tier=override||this.tier(key);
-  if(!preview&&!this.available(tier,roast))return;
+  if(!preview&&!this.available(tier))return;
   if(preview&&this.clips.length)return;
   if(!Object.hasOwn(files,key))return;
   const request=this.reserved={tier,preview,key};
   let at=0;
   const prev=this.clips[0];
   if(prev){
-   if(tier===1){
-    at=this.fade(prev,.2)||this.ctx.currentTime;
+   if(prev.tier===3||tier===1){
+    at=this.fade(prev,prev.tier===3?.15:.2)||this.ctx.currentTime;
 
     this.clips.length=0;
     if(this.captionOwner===prev){this.captionOwner=null;this.caption('')}
@@ -353,24 +430,29 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   if(tier===1)bus='voice';
   if(roast)bus='roast';
   if(key==='cow_enter'||key==='vo_cow_roast')bus='cow';
-  const start=d=>{
+  const start=(d,cold=false)=>{
    if(request!==this.reserved)return;
    this.reserved=null;
-   if(!d||token!==this.voiceToken||this.fxOff||preview&&previewId!==this.previewId){this.updateDuck();return}
+   if((!cold&&!d)||token!==this.voiceToken||this.fxOff||preview&&previewId!==this.previewId){this.updateDuck();return}
 
    // This pack uses the same recording for hit 3 and 4. Use only the horn
    // pickup in slot 3. A distinct replacement can play at full length.
    let limit=Infinity;
    if(key==='hit_3'){
     const other=this.decoded.get('hit_4')?.buf;
-    if(!other)limit=.265;
+    if(!d||!other)limit=.265;
     else if(other.length===d.buf.length&&other.sampleRate===d.buf.sampleRate){
      const a=d.buf.getChannelData(0),b=other.getChannelData(0);
      let same=true;for(let j=0;j<a.length;j+=128)if(a[j]!==b[j]){same=false;break}
      if(same)limit=.265
     }
    }
-   const o=this.source(tier===1?{...d,volume:1}:d,bus,false,limit,tier===1||key==='tired',at);o.tier=tier;o.key=key;this.clips.push(o);this.lastClip=key;
+   const o=cold?this.mediaSource(key,bus,limit,at):this.source(tier===1?{...d,volume:1}:d,bus,false,limit,tier===1,at);
+   if(!o){
+    this.reserved=request;
+    return this.load(key).then(data=>start(data))
+   }
+   o.tier=tier;o.key=key;this.clips.push(o);this.lastClip=key;
    if(/^hit_[1-4]$/.test(key)){this.lastHitAt=this.now();this.pendingHit=false}
    if(previewId!==null)this.preview=o;
    if(roast){this.chime();this.onSuperchat?.(key)}
@@ -384,9 +466,12 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
    this.updateDuck();this.report(files[key]);
    if(wait)return new Promise(resolve=>o.finish=resolve)
   };
-  if(this.decoded.has(key))return start(this.decoded.get(key));
-  const fetchClip=()=>token===this.voiceToken?this.load(key).then(start):undefined;
-  return this.master?fetchClip():this.ready().then(ok=>ok?fetchClip():start(null))
+  const fire=()=>{
+   if(request!==this.reserved)return;
+   const data=this.decoded.get(key);
+   return start(data,!data)
+  };
+  return this.master?fire():this.ready().then(ok=>ok?fire():start(null))
  }
  meme(k,wait=false){return this.play(k,'meme',wait)}
  line(k){return this.play(k,'voice')}
@@ -398,21 +483,17 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
  driving(dt){
   if(!this.started||this.fxOff)return;
   this.nextRoast-=dt;
-  if(this.nextRoast<=0&&this.available(2)){
-   const current=this.clips[0];
-   if((current&&current.tier===2&&current.bus!=='roast')||(!current&&(this.ctx.currentTime-this.silentSince>=3||!this.casualEnd))){
-    const pool=this.roasts.filter(k=>k!==this.lastRoast&&this.decoded.has(k));
-    if(pool.length){
-     this.lastRoast=pool[Math.floor(Math.random()*pool.length)];
-     this.nextRoast=11+Math.random()*3;return this.line(this.lastRoast)
-    }
-   }
+  if(!this.available(3))return;
+  if(this.nextRoast<=0){
+   const pool=this.roasts.filter(k=>k!==this.lastRoast);
+   this.lastRoast=pool[Math.floor(Math.random()*pool.length)];
+   this.nextRoast=11+Math.random()*3;
+   return this.line(this.lastRoast)
   }
-  if(this.clips.length||this.reserved)return;
   this.quiet-=dt;
-  if(this.quiet>0||!this.available(3))return;
+  if(this.quiet>0)return;
   // The two supplied siren clips are byte-identical. Avoid repeating either alias.
-  const pool=['cop_escape','ack','random_event'].filter(k=>this.decoded.has(k)&&
+  const pool=['cop_escape','ack','random_event'].filter(k=>
    (!this.lastWild||(k==='ack')!==(this.lastWild==='ack')));
   if(!pool.length)return;
   this.resetQuiet();this.lastWild=pool[Math.floor(Math.random()*pool.length)];
@@ -425,7 +506,11 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
    if(this.revNode)this.cut(this.revNode);
    this.revNode=this.source(d,'sfx');this.revNode.key=key;this.report(files[key])
   };
-  if(this.decoded.has(key))fire(this.decoded.get(key));else this.load(key).then(fire)
+  if(this.decoded.has(key))fire(this.decoded.get(key));
+  else{
+   this.cut(this.revNode);this.revNode=this.mediaSource(key,'sfx');
+   if(this.revNode)this.report(files[key]);else this.load(key).then(fire)
+  }
  }
  async drive(agent,speed,boost,classic,held=false){
   if(!this.started||this.fxOff||!this.master)return;
@@ -462,6 +547,10 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   for(const o of this.nodes)if(o.key&&['voice','cow','meme','roast'].includes(o.bus))this.cut(o);
   this.clips.length=0;this.ghost=null;this.captionOwner=null;this.caption('');this.updateDuck()
  }
+ milestone(total,streak){
+  if(streak>0&&streak%3===0)return 'loss_streak_what';
+  return total>0&&total%2===0?'second_loss':null
+ }
  ending(loss,total,streak,dead,twist,spectating=false){
   if(dead&&this.deathAnnounced){
    // Keep the one death line intact if the other racers finish while it plays.
@@ -476,9 +565,15 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
    if(!twist){this.accent(true);this.play('signal_dash','meme',false,null,2);this.sfx('cow_clap')}
    return
   }
-  // Special loss clips replace the normal line. Never chain a second result.
-  const result=streak>=3?'loss_streak_what':total%2===0?'second_loss':dead?'vo_mubarak':'vo_bribe';
-  return this.line(result)
+  const primaryClip=dead?'vo_mubarak':'vo_bribe';
+  const intro=this.milestone(total,streak);
+  if(!intro)return this.line(primaryClip);
+  // Only this results sequence may chain. Muting or changing screens invalidates it.
+  const token=this.voiceToken;
+  const valid=()=>token===this.voiceToken&&!this.fxOff;
+  return Promise.resolve(this.play(intro,'voice',true)).then(()=>{
+   if(valid())this.later('primary',250,()=>{if(valid())this.line(primaryClip)})
+  })
  }
  event(k,o={}){
   if(this.deathAnnounced&&k!=='start'&&k!=='agent')return;
@@ -490,7 +585,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
    case 'hit':{
     if(this.fxOff||this.now()-this.lastHitAt<1800)return;
     this.sfx(o.kind||'medium');
-    if(this.clips.length||this.reserved)return;
+    if((this.reserved||this.clips[0])?.tier<3)return;
     this.count.hit=(this.count.hit||0)%3+1;
     this.lastHitAt=this.now();return this.play('hit_'+this.count.hit,'meme',false,null,2)
    }
@@ -521,7 +616,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
    case 'sleepOnset':
     if(!this.started||this.fxOff||this.sleepCycle===o.cycle)return;
     this.sleepCycle=o.cycle;
-    this.stopSpeech();
+    if((this.reserved||this.clips[0])?.tier!==3)this.stopSpeech();
     return this.line('tired');
    case 'nearMiss':if(this.now()-this.lastNear<10000)return;this.lastNear=this.now();return this.meme('near_miss');
    case 'myUltimate':if(++this.ultimateUseCount%2===0)return this.meme('ko_laugh');return;
@@ -531,7 +626,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
  }
 
  dispose(){
-  this.disposed=true;this.stop();for(const o of [...this.nodes])this.cut(o);document.removeEventListener('visibilitychange',this.resume);this.decoded.clear();this.cache.clear();this.buffers.clear();this.master?.disconnect();if(this.ownsContext&&this.ctx?.state&&this.ctx.state!=='closed')this.ctx.close().catch(()=>{})
+  this.disposed=true;this.stop();for(const slot of this.media||[]){slot.el.pause();slot.input.disconnect()}this.media=null;for(const o of [...this.nodes])this.cut(o);document.removeEventListener('visibilitychange',this.resume);this.decoded.clear();this.cache.clear();this.buffers.clear();this.master?.disconnect();if(this.ownsContext&&this.ctx?.state&&this.ctx.state!=='closed')this.ctx.close().catch(()=>{})
  }
 }
 W.DesiAudioPack={AudioManager,create:opts=>new AudioManager(opts),lines,clips,fxNames};

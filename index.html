@@ -2085,16 +2085,17 @@ function trigger(k,id,x,z,n,other,close){
 let totalLosses=0,consecutiveLosses=0;
 try{totalLosses=nonneg(+sessionStorage.getItem('totalLosses'));consecutiveLosses=nonneg(+sessionStorage.getItem('consecutiveLosses'))}catch{}
 function endCard(a,place){
- clearTimeout(finale);let loss=place!==1||!a.hp;
+ clearTimeout(finale);const dead=a.hp<=0||!!a.fell,loss=dead||place!==1;
  $('license').hidden=!loss;$('twist').hidden=true;
  $('over').querySelector('h2').textContent=a.fell?'RASTA CHORI HO GAYA — GAME OVER!':loss?'GAME OVER':'YOU WIN! #1';
  if(loss)totalLosses++;
  consecutiveLosses=loss?consecutiveLosses+1:0;
  try{sessionStorage.setItem('totalLosses',totalLosses);sessionStorage.setItem('consecutiveLosses',consecutiveLosses)}catch{}
  profile.lossStreak=consecutiveLosses;save();
- mixDesk.ending(loss,totalLosses,consecutiveLosses,!a.hp||a.fell,sim.twist);
- const gag=$('lossGag');gag.hidden=!loss||(consecutiveLosses<3&&totalLosses%2!==0);
- if(!gag.hidden)gag.textContent='WHAT ARE YOU DOING?  ×'+(consecutiveLosses>=3?consecutiveLosses:totalLosses)+'  •  Brake bhi ek option hai!';
+ mixDesk.ending(loss,totalLosses,consecutiveLosses,dead,sim.twist);
+ const milestone=loss&&mixDesk.milestone(totalLosses,consecutiveLosses);
+ const gag=$('lossGag');gag.hidden=!milestone;
+ if(milestone)gag.textContent='WHAT ARE YOU DOING?  ×'+(milestone==='loss_streak_what'?consecutiveLosses:totalLosses)+'  •  Brake bhi ek option hai!';
  if(loss)return;
  else if(sim.twist)finale=setTimeout(()=>{$('twist').hidden=false;$('place').textContent='2ND PLACE • PARODY FINISH';cue('sharma')},1500)
 }
