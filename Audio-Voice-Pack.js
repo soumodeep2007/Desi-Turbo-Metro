@@ -17,7 +17,7 @@ const clips={
  select_slarry:'Lock Slarry',select_ackno:'Lock Ackno',select_mythu:'Lock Mythu',select_sleet:'Lock Sleet',
  hit_1:'First hit',hit_2:'Second hit',hit_3:'Third hit',ack:'Unexpected twist',tired:'Chai reminder',ayyy:'Second close pass',cop_escape:'Second escape',ultimate_damage:'Second ultimate hit',encouragement:'Opening cheer',second_loss:'Second loss'
 };
-const rules={...Object.fromEntries(Object.keys(clips).map(k=>[k,k])),hit:null,beatLight:'signal_dash',jumpRed:'challan_fine',chase:'cop_chase',pothole:'pothole_hit',cow:'cow_enter',clap:'cow_clap',chotu:'chotu_stunt',roadWarning:'stolen_warn',roadFall:'stolen_fail',coins3:'coin_streak',knockout:'ko_laugh',boost:'chai_boost',slow:'slow_roast',wipeout:'gameover_wipe',unexpected:'ack',chaiHit:'near_miss',roadDrift:'match_start',rivalUltimate:'select_slarry'};
+const rules={...Object.fromEntries(Object.keys(clips).map(k=>[k,k])),hit:null,beatLight:'signal_dash',jumpRed:'challan_fine',chase:'cop_chase',pothole:'pothole_hit',cow:'cow_enter',clap:'cow_clap',chotu:'chotu_stunt',roadWarning:'stolen_warn',roadFall:'stolen_fail',coins3:'coin_streak',knockout:'ko_laugh',boost:'chai_boost',slow:'slow_roast',wipeout:'gameover_wipe',unexpected:'ack',chaiHit:'near_miss',roadDrift:'signal_dash',rivalUltimate:'select_slarry'};
 const fxNames='horn truck bell shutter whistle thud ghost red yellow green touch medium rail heavy bump knock tap back jump punch crack camera'.split(' ');
 const {sin,cos,exp,min,max,tanh,PI}=Math,TAU=2*PI,SR=24000;
 const clamp=x=>max(0,min(1,x)),bank=new Map();
@@ -117,12 +117,12 @@ function synth(k){
 class AudioManager{
  constructor({base='./sounds/',embedded=null,context=null,onCaption=()=>{},onStatus=()=>{},clock=()=>performance.now()}={}){
   this.base=base.replace(/\/?$/,'/');this.embedded=embedded;this.ownsContext=!context;this.ctx=context;this.caption=onCaption;this.report=onStatus;this.now=clock;
-  this.cache=new Map();this.buffers=new Map();this.channel={};this.nodes=new Set();this.voices=new Set();this.jobs=new Map();this.seq={};this.losses=0;
+  this.cache=new Map();this.buffers=new Map();this.channel={};this.nodes=new Set();this.voices=new Set();this.jobs=new Map();this.seq={};this.losses=0;this.lastLine=-Infinity;this.lastCoin=-Infinity;this.lastNear=-Infinity;this.busy=false;this.started=false;
   this.musicOff=this.fxOff=false;this.musicLevel=.47;this.musicToken=this.voiceToken=this.epoch=0;this.map='mumbai';this.reset()
  }
  reset(){
   for(const id of this.jobs.values())clearTimeout(id);this.jobs.clear();
-  this.count={};this.lastHit=-Infinity;this.epoch++;this.clearVoices();this.mode='race';this.cover=0;this.inside=false
+  this.count={};this.lastHit=-Infinity;this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
  }
  cancel(key){clearTimeout(this.jobs.get(key));this.jobs.delete(key)}
  later(key,ms,fn){this.cancel(key);this.jobs.set(key,setTimeout(()=>{this.jobs.delete(key);fn()},ms))}
@@ -141,9 +141,7 @@ class AudioManager{
    this.resume=()=>{if(!document.hidden&&c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})};
    document.addEventListener('visibilitychange',this.resume);
    W.speechSynthesis?.getVoices()
-   if(W.speechSynthesis&&W.SpeechSynthesisUtterance&&!W.speechSynthesis.speaking&&!this.fxOff){
-    try{const silent=new W.SpeechSynthesisUtterance(' ');silent.volume=0;W.speechSynthesis.speak(silent)}catch{}
-   }
+
   }
   if(!this.primed||c.state!=='running'){
    this.primed=true;
@@ -158,7 +156,7 @@ class AudioManager{
   this.fxOff=!!flag;for(let k of ['sfx','meme','voice'])this.gain(this.channel[k],flag?0:k==='sfx'?.62:.74);
   if(flag){this.clearVoices();this.epoch++;for(let n of this.nodes)this.fade(n,.026)}
  }
- updateDuck(){this.gain(this.duck,(this.voices.size||this.utterance?.active) ? .23 : 1,(this.voices.size||this.utterance?.active) ? .018 : .155)}
+ updateDuck(){this.gain(this.duck,(this.voices.size||this.utterance?.active) ? .20 : 1,(this.voices.size||this.utterance?.active) ? .018 : .155)}
  async load(key){
   if(!/^[a-z0-9_]+(?:\.m4a)?$/.test(key))return null;
   const file=key.endsWith('.m4a')?key:key+'.mp3';
@@ -245,7 +243,7 @@ class AudioManager{
   if(u){clearTimeout(u.timer);if(u.native)W.speechSynthesis.cancel();this.updateDuck()}
  }
  clearVoices(){
-  this.voiceToken++;this.stopSpeech();this.current=null;
+  this.busy=false;this.cancel('queuedVoice');this.voiceToken++;this.stopSpeech();this.current=null;
   for(const o of this.voices){o.done=false;this.fade(o,.04)}
   this.voices.clear();this.updateDuck();this.caption('')
  }
@@ -271,25 +269,38 @@ class AudioManager{
   }
   next()
  }
- async say(key,label){
+ async say(key,label,queued=false){
+  const now=this.now(),critical=['match_start','chai_order','vo_bribe','vo_sharma','gameover_wipe'].includes(key);
+  if(key==='coin_streak'&&now-this.lastCoin<15000)return;
+  if(key==='near_miss'&&now-(this.lastMissClip??-Infinity)<10000)return;
+  if(!this.fxOff&&(this.busy||this.voices.size||this.utterance||now-this.lastLine<6000||(!queued&&this.jobs.has('queuedVoice')))){
+   if(critical&&(queued||!this.jobs.has('queuedVoice')||key==='vo_bribe'||key==='vo_sharma')){
+    this.later('queuedVoice',max(150,6000-(now-this.lastLine)),()=>this.say(key,label,true))
+   }
+   return
+  }
+  if(key==='coin_streak')this.lastCoin=now;
+  if(key==='near_miss')this.lastMissClip=now;
   const line=Object.hasOwn(lines,key)?lines[key]:null;
   if(!line&&!Object.hasOwn(clips,key))throw Error('Unknown cue '+key);
   const ix=Array.isArray(line)?(this.seq[key]||0)%3:0;
   if(Array.isArray(line))this.seq[key]=ix+1;
   const text=(Array.isArray(line)?line[ix]:line)||label||clips[key],id=++this.voiceToken;
   if(this.fxOff){this.caption(text,key);this.later('mutedHud',3200,()=>{if(this.voiceToken===id)this.caption('')});return text}
-  await this.unlock();
-  const data=await this.load(ix?key+'_'+(ix+1):key);
+  this.busy=true;
+  let data;
+  try{
+   await this.unlock();
+   data=await this.load(key);
+   if(!data&&ix)data=await this.load(key+'_'+(ix+1))
+  }finally{if(id===this.voiceToken)this.busy=false}
   if(id!==this.voiceToken||this.fxOff)return text;
-  const overlapping=!!this.current||!!this.utterance;
-  this.stopSpeech();
-  if(this.current)this.fade(this.current,2);
-  this.current=null;
+  if(data||line||key==='hit_3')this.lastLine=this.now();
   const fallback=key==='hit_3'?'Teesri takkar... bhai, brake bhi hai!':text;
   const caption=data?text:fallback;
   this.caption(caption,key);
   if(data){
-   const limit=!line&&overlapping?4:Infinity;
+   const limit=Infinity;
    this.current=this.source(data,line?'voice':'meme',false,limit);
    this.voices.add(this.current);this.updateDuck();
    this.report((line?'Voice':'Meme')+' · '+key+(ix?'_'+(ix+1):'')+'.mp3')
@@ -311,12 +322,13 @@ class AudioManager{
   switch(name){
    case 'start':
    case 'match_start':
-    this.reset();this.scene(opt.map||'race');this.later('cheer',3800,()=>say('encouragement'));return say('match_start');
+    if(this.started&&opt.match===this.roundKey)return;this.roundKey=opt.match;this.reset();this.started=true;this.scene(opt.map||'race');this.later('cheer',3800,()=>say('encouragement'));return say('match_start');
    case 'missChai':
     if(!this.jobs.has('tea'))this.later('tea',5000,()=>say('tired'));return;
    case 'teaStall':this.cancel('tea');return;
    case 'chai_order':case 'chai_boost':case 'boost':this.cancel('tea');break;
    case 'near_miss':case 'nearMiss':
+    if(this.now()-this.lastNear<10000)return;this.lastNear=this.now();
     this.collisionMusic(4);return say(even('passes')?'ayyy':'near_miss');
    case 'copEscape':if(even('escapes'))return say('cop_escape');return;
    case 'ultimate':case 'rivalUltimate':case 'myUltimate':{
@@ -325,6 +337,7 @@ class AudioManager{
    }
    case 'ultimateDamage':if(even('damage'))return say('ultimate_damage');return;
    case 'win':case 'loss':case 'wipeout':case 'gameover_wipe':{
+    this.started=false;this.cancel('queuedVoice');
     this.cancel('cheer');this.cancel('tea');this.cancel('win');this.cancel('loss');this.cancel('twist');
     this.scene('burst');this.later('menu',2609,()=>this.scene('theme'));
     if(name==='win'){this.later('win',1000,()=>this.say('select_ackno','Naam ya daam? Naam!'));return}
@@ -353,7 +366,7 @@ class AudioManager{
   return this.say(key,({chaiHit:'Sorry, sorry!',roadDrift:'Isme grout bhar denge.'})[name])
  }
  stop(){
-  this.reset();this.musicToken++;this.fade(this.song,.075);this.song=null;
+  this.reset();this.clearVoices();this.musicToken++;this.fade(this.song,.075);this.song=null;
   for(const n of this.nodes)this.fade(n,.03)
  }
  dispose(){
