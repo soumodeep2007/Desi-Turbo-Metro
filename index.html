@@ -644,7 +644,7 @@ function stepEnergy(a,dt){
  if(a.bot||!a.hp||a.foot||a.wakeBy||abs(a.v)<2)return;
  a.awakeDrive+=dt;
  if(a.awakeDrive>=a.awakeLimit){
-  a.wakeBy=sim.t+12;event('energyLow',a);
+  a.wakeBy=sim.t+12;
   a.served=0
  }
 }
@@ -668,7 +668,9 @@ function drawEnergy(a,dest){
  $('energyRow').classList.toggle('lowChai',low);
  $('mission').classList.toggle('lowChai',low);
  $('energyBanner').hidden=!low;
- $('sleepShade').classList.toggle('sleeping',low&&left===0);
+ const dim=low&&left===0,shade=$('sleepShade').classList;
+ if(dim&&!shade.contains('sleeping')&&phase==='play')cue('sleepOnset',{cycle:a.wakeBy});
+ shade.toggle('sleeping',dim);
  if(low){
   $('wakeTime').textContent=Math.ceil(left)+'s';
   $('chaiRange').textContent=round(distance2(a,dest))+' m'
@@ -2060,7 +2062,7 @@ let stage=1,showcase=null,joy=0,sens=1,low=mobile,pad=mobile,signalTone='',lastS
 function pulse(c){$('vignette').animate([{background:c},{background:'transparent'}],{duration:520})}
 function trigger(k,id,x,z,n,other,close){
  if(id!==me){if(k==='boom'&&close)cue('rivalUltimate');return}
- let a=sim.a[me],name=({boom:'myUltimate',critical:'critical',carDeath:'carDeath',ghostPass:'ghostPass',fine:'caught',dash:'beatLight',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',energyLow:'energyLow',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
+ let a=sim.a[me],name=({boom:'myUltimate',critical:'critical',ghostPass:'ghostPass',fine:'caught',dash:'beatLight',respect:'clap',cycle:'chotu',chotu:'chotu',cow:'cow',hole:'pothole',warning:'roadWarning',stunt:'roadDrift',fall:'roadFall',halku:'vo_halku',ghost:'vo_chudail',gold:'suitcase',tea:'chai_order',close:'nearMiss',vendor:'chaiHit',bay:'teaStall',ticket:'jumpRed',slow:'slow',blastHit:'ultimateDamage'})[k];
  liveFeed.event(k);
  if(name)cue(name,{time:sim.t});
  
@@ -2071,7 +2073,7 @@ function trigger(k,id,x,z,n,other,close){
  if(k==='warning'){$('stamp').textContent='RASTA CHORI HO GAYA! • NITRO';$('stamp').hidden=false;clearTimeout(stampOff);stampOff=setTimeout(()=>$('stamp').hidden=true,2000);notice('BREAKING NEWS • RASTA CHORI HO GAYA!  2s • NITRO!');$('ticker').textContent='RASTA CHORI HO GAYA!  ◆  '+news+news;$('ticker').getAnimations().forEach(a=>a.currentTime=0)}
  if(k==='tea'){clearEnergy();cue('teaStall');pulse('#ffcc4fa6')}
  if(k==='hole'||k==='bounce'||k==='vendor')shake=.52;
- if(k==='hit'||k==='crush'||k==='bump')cue('hit',{kind:k==='bump'?'rail':k==='crush'?'touch':n>60?'heavy':'medium'});
+ if((k==='hit'&&a.hp>0)||k==='crush'||k==='bump')cue('hit',{kind:k==='bump'?'rail':k==='crush'?'touch':n>60?'heavy':'medium'});
  if(k==='warn')fxCue('whistle');
  if(k==='Jump'||k==='Punch')fxCue(k.toLowerCase());
  if(k==='boom'||k==='horn')fxCue('horn');
@@ -2090,7 +2092,7 @@ function endCard(a,place){
  consecutiveLosses=loss?consecutiveLosses+1:0;
  try{sessionStorage.setItem('totalLosses',totalLosses);sessionStorage.setItem('consecutiveLosses',consecutiveLosses)}catch{}
  profile.lossStreak=consecutiveLosses;save();
- mixDesk.ending(loss,totalLosses,consecutiveLosses,a.fell,sim.twist,a.ramDeath&&!a.deathCue);
+ mixDesk.ending(loss,totalLosses,consecutiveLosses,!a.hp||a.fell,sim.twist);
  const gag=$('lossGag');gag.hidden=!loss||(consecutiveLosses<3&&totalLosses%2!==0);
  if(!gag.hidden)gag.textContent='WHAT ARE YOU DOING?  ×'+(consecutiveLosses>=3?consecutiveLosses:totalLosses)+'  •  Brake bhi ek option hai!';
  if(loss)return;
@@ -2448,6 +2450,9 @@ function frame(now){
  if(hosting&&now>=nextSend){sendAll({state:sim,serial});nextSend=now+48}
  }
  }
+ // In a squad the eliminated driver may still be spectating at the finish.
+ if(phase==='play'&&!sim.a[me].hp&&mixDesk.started)
+  mixDesk.ending(true,totalLosses+1,consecutiveLosses+1,true,false,true);
  if(phase==='play'&&!paused)liveFeed.tick();
  if(phase==='play'&&!paused&&sim.a[me].hp&&!sim.a[me].foot){
  const a=sim.a[me];commentary(a,dt);mixDesk.drive(drivers[a.d].toLowerCase(),abs(a.v)/(a.dash>0?54:a.drift?49:topSpeed[a.ride]),a.drift||a.dash>0,!!profile.classic,!!((keys&16)||turbo||Object.values(touchKeys).includes(16)))

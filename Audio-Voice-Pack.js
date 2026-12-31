@@ -119,7 +119,7 @@ class AudioManager{
  reset(){
   for(const id of this.jobs.values())clearTimeout(id);this.jobs.clear();
   this.lastHitAt=-Infinity;this.pendingHit=false;
-  this.silentSince=-Infinity;this.casualEnd=false;this.cowAfter=0;this.cowRoastAfter=0;this.ghost=null;this.ultimateUseCount=0;this.challans=0;this.teaBoost=false;this.lastNear=-Infinity;this.reserved=null;
+  this.sleepCycle=null;this.deathAnnounced=false;this.silentSince=-Infinity;this.casualEnd=false;this.cowAfter=0;this.cowRoastAfter=0;this.ghost=null;this.ultimateUseCount=0;this.challans=0;this.teaBoost=false;this.lastNear=-Infinity;this.reserved=null;
   this.count={};this.suitcaseCounter=0;this.cowSightingCount=0;this.potholeHitCount=0;this.boostSoundActive=false;this.lastBoost=-Infinity;this.revNode=null;this.wildCount=0;this.roastDeck=[];this.nextRoast=11+Math.random()*3;
 this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='race';this.cover=0;this.inside=false
  }
@@ -253,9 +253,9 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   if(agent){this.load('engine_'+agent);this.load('rev_'+agent)}
   if(this.warmed)return;
   this.warmed=true;
-  const hot='select_ackno select_slarry select_mythu select_sleet encouragement sfx_crack sfx_camera sfx_cop_whistle cop_chase vo_halku vo_chudail sfx_chudail_sting cow_enter chotu_stunt sfx_chotu_bell hit_1 coin_streak'.split(' ');
+  const hot='select_ackno select_slarry select_mythu select_sleet encouragement tired sfx_crack sfx_camera sfx_cop_whistle cop_chase vo_halku vo_chudail sfx_chudail_sting cow_enter chotu_stunt sfx_chotu_bell hit_1 coin_streak'.split(' ');
   for(const k of hot)this.load(k);
-  const rest=[...new Set(['vo_rasta_roast','ayyy','tired','chai_order','pothole_hit','match_start','challan_fine','vo_mubarak',...this.roasts,...Object.keys(files)])].filter(k=>!hot.includes(k)&&!/^bgm|^engine_|^rev_|m4a$/.test(k));
+  const rest=[...new Set(['vo_rasta_roast','ayyy','chai_order','pothole_hit','match_start','challan_fine','vo_mubarak',...this.roasts,...Object.keys(files)])].filter(k=>!hot.includes(k)&&!/^bgm|^engine_|^rev_|m4a$/.test(k));
   // Stagger background decodes on phones. Gameplay loads can always start immediately.
   const preload=async()=>{for(const k of rest){if(this.disposed)return;await this.load(k);await new Promise(r=>setTimeout(r,48))}};
   setTimeout(preload,120)
@@ -323,7 +323,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   return this.play('select_'+agent,'meme',false,this.previewId)
  }
  tier(key){
-  if(['vo_halku','vo_chudail','ayyy','chai_order','stolen_warn','stolen_fail','vo_rasta_roast','vo_mubarak','vo_sharma','vo_bribe','second_loss','loss_streak_what','hit_4'].includes(key))return 1;
+  if(['tired','vo_halku','vo_chudail','ayyy','chai_order','stolen_warn','stolen_fail','vo_rasta_roast','vo_mubarak','vo_sharma','vo_bribe','second_loss','loss_streak_what','hit_4'].includes(key))return 1;
   return ['cow_enter','vo_cow_roast','random_event','cop_escape','ack','near_miss','signal_dash','chai_boost'].includes(key)?3:2
  }
  available(tier){
@@ -339,7 +339,7 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   if(!preview&&!this.available(tier,roast))return;
   if(preview&&this.clips.length)return;
   if(!Object.hasOwn(files,key))return;
-  const request=this.reserved={tier,preview};
+  const request=this.reserved={tier,preview,key};
   let at=0;
   const prev=this.clips[0];
   if(prev){
@@ -456,20 +456,32 @@ this.menu=false;this.resetQuiet();this.epoch++;this.started=false;this.mode='rac
   if(this.motor)this.motor.n.playbackRate.setTargetAtTime(.75+1.1*clamp(speed),this.ctx.currentTime,.06);
 
  }
-async ending(loss,total,streak,fall,twist,ram){
-  this.stop();const id=this.epoch,token=this.voiceToken;
-  const live=()=>id===this.epoch&&token===this.voiceToken&&!this.fxOff;
-  if(!live())return;
+ // Cancel just speech, including an in-flight decode or a fading predecessor.
+ stopSpeech(){
+  this.reserved=null;
+  for(const o of this.nodes)if(o.key&&['voice','cow','meme','roast'].includes(o.bus))this.cut(o);
+  this.clips.length=0;this.ghost=null;this.captionOwner=null;this.caption('');this.updateDuck()
+ }
+ ending(loss,total,streak,dead,twist,spectating=false){
+  if(dead&&this.deathAnnounced){
+   // Keep the one death line intact if the other racers finish while it plays.
+   this.musicToken++;this.cut(this.song);this.song=null;
+   return
+  }
+  if(spectating){this.stopEngine();this.flush(false);this.started=false}
+  else this.stop();
+  this.deathAnnounced=!!dead;
+  if(this.fxOff)return;
   if(!loss){
    if(!twist){this.accent(true);this.play('signal_dash','meme',false,null,2);this.sfx('cow_clap')}
    return
   }
-  if(ram||fall)await this.meme(ram?'hit_4':'stolen_fail',true);
-  if(!live())return;
-  await this.meme(streak>=3?'loss_streak_what':total%2===0?'second_loss':'vo_mubarak',true);
-  if(live())this.later('bribe',400,()=>{if(live())this.line('vo_bribe')})
+  // Special loss clips replace the normal line. Never chain a second result.
+  const result=streak>=3?'loss_streak_what':total%2===0?'second_loss':dead?'vo_mubarak':'vo_bribe';
+  return this.line(result)
  }
  event(k,o={}){
+  if(this.deathAnnounced&&k!=='start'&&k!=='agent')return;
   switch(k){
    case 'agent':return this.select(o.agent);
    case 'start':
@@ -483,7 +495,6 @@ async ending(loss,total,streak,fall,twist,ram){
     this.lastHitAt=this.now();return this.play('hit_'+this.count.hit,'meme',false,null,2)
    }
    case 'critical':return this.meme('gameover_wipe');
-   case 'carDeath':return this.meme('hit_4');
    case 'jumpRed':this.sfx('camera');this.sfx('whistle');return this.meme('cop_chase');
    case 'caught':return this.line(this.challans++%2?'vo_challan_roast':'challan_fine');
    case 'suitcase':if(++this.suitcaseCounter%2===0)return this.meme('coin_streak');return;
@@ -496,7 +507,9 @@ async ending(loss,total,streak,fall,twist,ram){
    }
    case 'clap':if(!this.reserved&&!this.clips.some(o=>o.tier<3))return this.sfx('cow_clap');return;
    case 'chotu':this.sfx('bell');return this.meme('chotu_stunt');
-   case 'chai_order':this.teaBoost=true;this.sfx('pour');return this.line(k);
+   case 'chai_order':
+    if(this.clips[0]?.key==='tired'||this.reserved?.key==='tired')this.stopSpeech();
+    this.teaBoost=true;this.sfx('pour');return this.line(k);
    case 'vo_chudail':
     this.sfx('ghost');if(!this.available(1))return;
     this.ghost={passed:false,finished:false};return this.line(k);
@@ -505,7 +518,11 @@ async ending(loss,total,streak,fall,twist,ram){
    case 'pothole':this.sfx('crack');return this.meme(++this.potholeHitCount%2?(this.potholeHitCount%4===1?'pothole_hit':'vo_pothole_roast'):'match_start');
    case 'roadWarning':return this.line(Math.random()<.5?'vo_rasta_roast':'stolen_warn');
    case 'sharma':return this.line('vo_sharma');
-   case 'energyLow':return this.meme('tired');
+   case 'sleepOnset':
+    if(!this.started||this.fxOff||this.sleepCycle===o.cycle)return;
+    this.sleepCycle=o.cycle;
+    this.stopSpeech();
+    return this.line('tired');
    case 'nearMiss':if(this.now()-this.lastNear<10000)return;this.lastNear=this.now();return this.meme('near_miss');
    case 'myUltimate':if(++this.ultimateUseCount%2===0)return this.meme('ko_laugh');return;
    case 'roadDrift':return this.sfx('green');
